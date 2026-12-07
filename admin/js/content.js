@@ -170,7 +170,7 @@ Pages.pengaturan = function (el) {
     { s: 'angkatan', n: 'sosmed.instagram', l: 'Instagram (URL)' }, { s: 'angkatan', n: 'sosmed.tiktok', l: 'TikTok (URL)' }, { s: 'angkatan', n: 'sosmed.youtube', l: 'YouTube (URL)' },
     { h: 'Informasi angkatan' }, { s: 'angkatan', n: 'angkatanKe', l: 'Angkatan ke-', t: 'number' }, { s: 'angkatan', n: 'tahunMasuk', l: 'Tahun masuk', t: 'number' }, { s: 'angkatan', n: 'tahunLulus', l: 'Tahun lulus', t: 'number' },
     { h: 'Dashboard' }, { s: 'pengaturan', n: 'namaAdmin', l: 'Nama admin' }
-  ], function () { $('#who').textContent = Store.get('pengaturan').namaAdmin || 'Admin'; });
+  ], function () { setWho(); });
   $('#exp').onclick = function () {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Store.snapshot(), null, 2)], { type: 'application/json' }));
     a.download = 'x8-admin-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); URL.revokeObjectURL(a.href); toast('Cadangan diunduh.');

@@ -4,6 +4,7 @@ var $$ = function (s, r) { return Array.prototype.slice.call((r || document).que
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fotoSrc(p) { if (!p) return ''; return /^(https?:|data:|\/\/)/.test(p) ? p : '../' + encodeURI(p); }
 function tgl(iso) { try { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+function ico(n) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
 function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…' : s; }
 function getPath(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? '' : a[k]; }, o); }
 function setPath(o, p, v) { var k = p.split('.'), l = k.pop(); k.reduce(function (a, x) { return a[x] = a[x] || {}; }, o)[l] = v; }
@@ -31,7 +32,7 @@ var Foto = {
 
 /* Modal */
 var Modal = {
-  open: function (html, onClose) { $('#modal').innerHTML = html; $('#modalBg').hidden = false; document.body.classList.add('lock'); Modal._c = onClose; var f = $('#modal input,#modal textarea,#modal select'); if (f) f.focus(); },
+  open: function (html, onClose) { $('#modal').innerHTML = '<button type="button" class="modal-x" data-mx aria-label="Tutup">' + ico('x') + '</button>' + html; $('#modalBg').hidden = false; document.body.classList.add('lock'); Modal._c = onClose; var f = $('#modal input:not([type=hidden]),#modal textarea,#modal select'); if (f && window.innerWidth > 720) f.focus(); },
   close: function () { Foto.discard(); $('#modalBg').hidden = true; document.body.classList.remove('lock'); $('#modal').innerHTML = ''; },
   confirm: function (pesan, labelOk) {
     return new Promise(function (res) {
@@ -41,7 +42,7 @@ var Modal = {
   }
 };
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modalBg').hidden) Modal.close(); });
-document.addEventListener('click', function (e) { if (e.target.id === 'modalBg') Modal.close(); });
+document.addEventListener('click', function (e) { if (e.target.id === 'modalBg' || e.target.closest('[data-mx]')) Modal.close(); });
 
 /* Field form */
 function fieldHTML(f, v) {
@@ -103,15 +104,15 @@ function crud(el, cfg) {
     var f = cfg.filter && !cfg.fixed ? '<select id="cf"><option value="">Semua ' + esc(cfg.filter.l) + '</option>' + cfg.filter.opts().map(function (o) { return '<option' + (o === fl ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '';
     var tb = (cfg.toolbar || []).map(function (b, i) { return '<button class="btn" data-tb="' + i + '">' + esc(b.l) + '</button>'; }).join('');
     var fotoCol = cfg.fields.filter(function (x) { return x.t === 'foto'; })[0];
-    el.innerHTML = '<div class="card"><div class="bar"><input id="cq" class="search" placeholder="Cari…" value="' + esc(q) + '">' + f + tb + '<button class="btn gold" id="cadd">+ ' + esc(cfg.addLabel || 'Tambah') + '</button></div>' +
-      '<div class="muted small">' + rs.length + ' dari ' + all.length + ' data</div>' +
+    el.innerHTML = '<div class="card"><div class="bar"><div class="search">' + ico('search') + '<input id="cq" type="search" placeholder="Cari…" value="' + esc(q) + '" aria-label="Cari"></div>' + f + tb + '<button class="btn gold" id="cadd">' + ico('plus') + esc(cfg.addLabel || 'Tambah') + '</button></div>' +
+      '<span class="count">' + rs.length + ' dari ' + all.length + ' data</span>' +
       '<div class="tbl-wrap"><table><thead><tr>' + (fotoCol ? '<th></th>' : '') + cfg.cols.map(function (c) { return '<th>' + esc(c.l) + '</th>'; }).join('') + '<th class="r">Aksi</th></tr></thead><tbody>' +
       (rs.length ? rs.map(function (r) {
-        return '<tr>' + (fotoCol ? '<td><img class="thumb" loading="lazy" src="' + esc(fotoSrc(r[fotoCol.n])) + '" alt="" onerror="this.style.visibility=\'hidden\'"></td>' : '') +
-          cfg.cols.map(function (c) { return '<td data-l="' + esc(c.l) + '">' + (c.r ? c.r(r) : esc(cut(r[c.n], 60))) + '</td>'; }).join('') +
+        return '<tr>' + (fotoCol ? '<td class="c-thumb"><img class="thumb" loading="lazy" src="' + esc(fotoSrc(r[fotoCol.n])) + '" alt="" onerror="this.style.opacity=0"></td>' : '') +
+          cfg.cols.map(function (c, ci) { return '<td' + (ci === 0 ? ' class="c-main"' : '') + ' data-l="' + esc(c.l) + '">' + (c.r ? c.r(r) : esc(cut(r[c.n], 60))) + '</td>'; }).join('') +
           '<td class="r acts">' + (cfg.extra || []).map(function (x, i) { return '<button class="btn sm" data-ex="' + i + '" data-id="' + r.id + '">' + esc(x.l) + '</button>'; }).join('') +
-          '<button class="btn sm" data-ed="' + r.id + '">Edit</button><button class="btn sm danger" data-del="' + r.id + '">Hapus</button></td></tr>';
-      }).join('') : '<tr><td colspan="9" class="empty">Belum ada data yang cocok.</td></tr>') + '</tbody></table></div></div>';
+          '<button class="btn sm" data-ed="' + r.id + '">' + ico('edit') + 'Edit</button><button class="btn sm danger" data-del="' + r.id + '">' + ico('trash') + 'Hapus</button></td></tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">' + ico('inbox') + 'Belum ada data yang cocok.</td></tr>') + '</tbody></table></div></div>';
     var s = $('#cq', el); s.oninput = function () { q = s.value.toLowerCase(); var p = s.selectionStart; draw(); var n = $('#cq', el); n.focus(); n.setSelectionRange(p, p); };
     if ($('#cf', el)) $('#cf', el).onchange = function () { fl = this.value; draw(); };
     $('#cadd', el).onclick = function () { form(null); };
@@ -173,6 +174,7 @@ function objForm(el, fields, onSaved) {
 /* Router */
 var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', prestasi: 'Kelola Prestasi', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan',
   'santri/ikhwan': 'Santri Putra (Ikhwan)', 'santri/akhwat': 'Santriwati Putri (Akhwat)', 'organisasi/ikhwan': 'Organisasi Ikhwan', 'organisasi/akhwat': 'Organisasi Akhwat' };
+function setWho() { var n = (Store.get('pengaturan') || {}).namaAdmin || 'Admin'; $('#who').textContent = n; $('#avatar').textContent = n.trim().charAt(0).toUpperCase() || 'A'; }
 function refreshPill() {
   var n = (Store.get('komentar') || []).filter(function (k) { return k.status === 'Menunggu'; }).length, p = $('#pillKom');
   if (!p) return;
@@ -182,8 +184,17 @@ function route() {
   var p = location.hash.replace('#', ''); if (!Pages[p]) p = 'dashboard';
   $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.p === p); });
   $$('#nav .nav-group').forEach(function (g) { var ada = p.split('/')[0] === g.dataset.g; g.classList.toggle('cur', ada); if (ada) g.classList.add('open'); });
-  $('#pageTitle').textContent = TITLES[p]; $('#view').innerHTML = ''; Modal.close(); closeNav();
+  $('#pageTitle').textContent = TITLES[p]; $('#crumb').textContent = p.indexOf('/') > 0 ? TITLES[p.split('/')[0]] + ' › ' + TITLES[p] : 'Admin › ' + TITLES[p]; $('#view').innerHTML = ''; Modal.close(); closeNav();
   Pages[p]($('#view')); window.scrollTo(0, 0);
+}
+function paintTheme() {
+  var l = document.documentElement.getAttribute('data-theme') === 'light', b = $('#themeBtn');
+  if (b) b.innerHTML = ico(l ? 'sun' : 'moon');
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#f3f4f8' : '#0a0e15';
+}
+function toggleTheme() {
+  var l = document.documentElement.getAttribute('data-theme') === 'light', n = l ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('x8-theme', n); } catch (e) {} paintTheme();
 }
 function closeNav() { document.body.classList.remove('nav-open'); }
 document.addEventListener('click', function (e) { var b = e.target.closest('.nav-parent'); if (b) b.parentNode.classList.toggle('open'); });
@@ -191,12 +202,15 @@ var started = false;
 async function start() {
   try {
     for (var k in Seeds) await Store.load(k, Seeds[k]);
-    $('#who').textContent = Store.get('pengaturan').namaAdmin || 'Admin';
+    setWho();
     refreshPill();
     if (!started) {
       started = true;
       $('#burger').onclick = function () { document.body.classList.toggle('nav-open'); };
-      $('#scrim').onclick = closeNav;
+      $('#scrim').onclick = closeNav; $('#sideX').onclick = closeNav;
+      $('#themeBtn').onclick = toggleTheme; paintTheme();
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
+      window.addEventListener('resize', function () { if (window.innerWidth > 1024) closeNav(); });
       window.addEventListener('hashchange', route);
     }
     route();
