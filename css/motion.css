@@ -1,0 +1,332 @@
+/* ==========================================================================
+   GENERATION X8 · MOTION.CSS
+   Dimuat paling akhir, setelah style, redesign, layout, dan musik.
+
+   ISI FILE INI (diambil dari versi redesign):
+     1. Animasi  : progres scroll, hero (Ken Burns, titik progres, petunjuk gulir),
+                   reveal berurutan (stagger), modal & lightbox
+     2. Hover    : kartu santri, wali kelas, galeri, organisasi, prestasi, dll.
+     3. Halaman Perjalanan : desain lengkap section #perjalanan
+
+   YANG TIDAK DIAMBIL: warna, font, layout, dan desain umum situs.
+   Semuanya tetap mengikuti css/style.css, redesign.css, dan layout.css.
+   ========================================================================== */
+
+:root {
+  /* durasi dasar semua hover bawaan (sebelumnya 180ms) dibuat lebih lembut */
+  --duration-quick: 320ms;
+  --duration-normal: 460ms;
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   1. ANIMASI
+   ========================================================================== */
+
+/* ---------- Hero: foto bergerak pelan (Ken Burns) ---------- */
+#slides { will-change: transform; }
+#slides img { transition: opacity 2.2s var(--ease-soft), transform 9s linear; transform: scale(1.14); }
+#slides img.on { transform: scale(1); }
+.hero-txt { will-change: transform, opacity; }
+
+/* ---------- Hero: titik slide dengan isian progres ---------- */
+.dots button::after {
+  content: ""; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px;
+  background: var(--gold, #d9b54a);
+  transform-origin: 0 50%; transform: scaleX(0); pointer-events: none;
+}
+.dots button.on::before { background: rgba(255, 255, 255, 0.35); }
+.dots button.on::after { animation: dotfill var(--slide-ms, 6500ms) linear forwards; }
+@keyframes dotfill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- Hero: petunjuk gulir (di kanan bawah, tidak menabrak titik slide) ---------- */
+.scroll-cue {
+  position: absolute; right: 32px; bottom: 28px; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-family: var(--serif, 'Playfair Display', Georgia, serif); font-style: italic; font-size: 0.95rem;
+  color: #f3e3a6; opacity: 0.9; text-decoration: none;
+  transition: opacity 0.3s, color 0.3s;
+}
+.scroll-cue:hover { color: #fff; }
+.scroll-cue i { position: relative; display: block; width: 22px; height: 38px; border: 1.5px solid rgba(243, 227, 166, 0.65); border-radius: 14px; }
+.scroll-cue i::after {
+  content: ""; position: absolute; top: 7px; left: 50%; width: 3px; height: 8px; margin-left: -1.5px;
+  border-radius: 2px; background: var(--gold, #d9b54a);
+  animation: cue 2s var(--ease-soft) infinite;
+}
+@keyframes cue { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: 1; } 80% { opacity: 0; transform: translateY(14px); } 100% { opacity: 0; } }
+@media (max-width: 768px) { .scroll-cue { display: none; } }
+
+/* ---------- Reveal berurutan (animasi, bukan transisi, supaya hover tetap bebas) ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(22px) scale(0.97); } to { opacity: 1; transform: none; } }
+.js .rv.in { animation: rise 0.95s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.js .grid-members .rv.in, .js .grid-gallery .rv.in, .js .grid-prestasi .rv.in, .js .wali-grid .rv.in { animation-name: pop; }
+.js .grid-gallery .gallery-item.in { animation: pop 0.7s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+
+/* ---------- Modal & lightbox ---------- */
+@keyframes mxModalIn { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes lbIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.modal-backdrop.on .modal-card { animation: mxModalIn 0.6s var(--ease-out); }
+.lb.on .lb-photo img { animation: lbIn 0.7s var(--ease-out); }
+
+/* ==========================================================================
+   2. HOVER
+   ========================================================================== */
+
+/* ---------- Tombol sosial di hero ---------- */
+.hero .social a { transition: transform 0.35s var(--ease-out), background-color 0.3s, color 0.3s, border-color 0.3s; }
+@media (hover: hover) {
+  .hero .social a:hover { background: var(--gold, #d9b54a); color: #090c12; border-color: var(--gold, #d9b54a); transform: translateY(-4px); }
+}
+
+/* ---------- Tentang: dua foto berayun ---------- */
+.about-photo { transition: transform 0.8s var(--ease-out), box-shadow 0.5s; will-change: transform; }
+@media (hover: hover) {
+  .about-img:hover .about-photo.p1 { transform: rotate(-1.4deg) translate(-6px, -6px); }
+  .about-img:hover .about-photo.p2 { transform: rotate(1.4deg) translate(6px, 6px); }
+}
+
+/* ---------- Wali kelas ---------- */
+main .wali-card { transition: transform 0.6s var(--ease-out), border-color 0.4s; }
+main .wali-photo { isolation: isolate; }
+main .wali-photo::before {
+  content: ""; position: absolute; inset: 10px; z-index: 2;
+  border: 1px solid rgba(243, 227, 166, 0.55); border-radius: 10px;
+  opacity: 0; transform: scale(1.04);
+  transition: opacity 0.5s, transform 0.7s var(--ease-out); pointer-events: none;
+}
+main .wali-photo::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, transparent 55%, rgba(9, 12, 18, 0.5));
+  opacity: 0; transition: opacity 0.5s; pointer-events: none;
+}
+main .wali-photo img { transition: transform 1.1s var(--ease-out); }
+@media (hover: hover) {
+  main .wali-card:hover { transform: translateY(-6px); }
+  main .wali-card:hover .wali-photo img { transform: scale(1.07); }
+  main .wali-card:hover .wali-photo::before { opacity: 1; transform: none; }
+  main .wali-card:hover .wali-photo::after { opacity: 1; }
+}
+
+/* ---------- Anggota angkatan ---------- */
+main .member-card { transition: transform 0.5s var(--ease-out), border-color 0.4s, box-shadow 0.5s; }
+main .member-photo img { transition: transform 0.9s var(--ease-out); }
+@media (hover: hover) {
+  main .member-card:hover { transform: translateY(-8px); border-color: var(--gold, #d9b54a); box-shadow: 0 22px 46px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(217, 181, 74, 0.35); }
+  main .member-card:hover .member-photo img { transform: scale(1.1); }
+}
+main .member-card:active { transform: scale(0.98); }
+
+/* ---------- Galeri: caption + ikon zoom muncul saat disentuh ---------- */
+main .gallery-item, main .grid-gallery .gallery-item { transition: transform 0.55s var(--ease-smooth), box-shadow 0.55s var(--ease-smooth), opacity 0.45s var(--ease-smooth); }
+main .gallery-item .gallery-img-box img { transition: transform 1s var(--ease-out); }
+main .gallery-item .gallery-overlay {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: clamp(14px, 1.8vw, 22px);
+  background: linear-gradient(180deg, rgba(9, 12, 18, 0) 40%, rgba(9, 12, 18, 0.88) 100%);
+  transition: opacity 0.5s var(--ease-soft);
+}
+.g-cap { display: block; transform: translateY(12px); transition: transform 0.6s var(--ease-out); }
+.g-cap b { display: block; font-family: var(--serif, 'Playfair Display', Georgia, serif); font-weight: 600; font-size: 1.05rem; line-height: 1.25; color: #fff; }
+.g-cap span { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(243, 227, 166, 0.55); font-size: 0.74rem; font-weight: 600; color: #f3e3a6; }
+.g-zoom {
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(9, 12, 18, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(243, 227, 166, 0.5); color: #f3e3a6;
+  transform: scale(0.7); opacity: 0; transition: transform 0.5s var(--ease-out), opacity 0.4s;
+}
+.g-zoom svg { width: 17px; height: 17px; }
+@media (hover: hover) and (pointer: fine) {
+  main .gallery-item:hover { transform: translateY(-5px); box-shadow: 0 24px 50px rgba(9, 12, 18, 0.28); }
+  main .gallery-item:hover .g-cap, main .gallery-item:focus-visible .g-cap { transform: none; }
+  main .gallery-item:hover .g-zoom, main .gallery-item:focus-visible .g-zoom { transform: none; opacity: 1; }
+}
+@media (hover: none) {
+  main .gallery-item .gallery-overlay { background: linear-gradient(180deg, transparent 62%, rgba(9, 12, 18, 0.8)); }
+  main .g-cap { transform: none; }
+  main .g-cap span, .g-zoom { display: none; }
+  main .g-cap b { font-size: 0.9rem; }
+}
+
+/* ---------- Organisasi ---------- */
+main .org-card { transition: transform 0.6s var(--ease-out), box-shadow 0.6s; }
+main .org-card img { transition: transform 1.4s var(--ease-out); }
+main .org-card-cta svg { transition: transform 0.5s var(--ease-out); }
+main .ot-node img { transition: transform 0.5s var(--ease-out), border-color 0.3s, box-shadow 0.4s; }
+main .ot-col { transition: transform 0.5s var(--ease-out), box-shadow 0.5s, border-color 0.4s; }
+@media (hover: hover) {
+  main .org-card:hover { transform: translateY(-8px); box-shadow: 0 34px 70px rgba(9, 12, 18, 0.4); }
+  main .org-card:hover img { transform: scale(1.07); }
+  main .org-card:hover .org-card-cta svg { transform: translateX(8px); }
+  main .ot-node:hover img { transform: scale(1.08); border-color: var(--gold, #d9b54a); box-shadow: 0 0 0 5px rgba(217, 181, 74, 0.22), 0 16px 32px rgba(9, 12, 18, 0.25); }
+  main .ot-col:hover { transform: translateY(-5px); border-color: #8a6a14; box-shadow: 0 18px 38px rgba(9, 12, 18, 0.14); }
+}
+
+/* ---------- Prestasi ---------- */
+main .prestasi-card { transition: transform 0.55s var(--ease-out), box-shadow 0.55s, border-color 0.4s; }
+main .prestasi-photo img { transition: transform 1s var(--ease-out); }
+main .prestasi-link { transition: letter-spacing 0.4s var(--ease-out), color 0.3s; }
+@media (hover: hover) {
+  main .prestasi-card:hover { transform: translateY(-8px); border-color: #8a6a14; box-shadow: 0 26px 54px rgba(9, 12, 18, 0.2); }
+  main .prestasi-card:hover .prestasi-photo img { transform: scale(1.07); }
+  main .prestasi-card:hover .prestasi-link { color: #8a6a14; letter-spacing: 0.02em; }
+}
+
+/* ---------- Tombol tutup modal ---------- */
+.modal-close-btn { transition: transform 0.4s var(--ease-out), background-color 0.3s; }
+.modal-close-btn:hover { transform: rotate(90deg); }
+
+/* ==========================================================================
+   3. HALAMAN PERJALANAN (desain penuh dari redesign)
+   Token warna/font/radius redesign dikunci di dalam #perjalanan saja,
+   jadi section lain tetap memakai desain zip 1.
+   ========================================================================== */
+#perjalanan.tint {
+  --midnight: #0B0F17;
+  --charcoal: #151A25;
+  --charcoal-2: #1B2230;
+  --gold: #D9B54A;
+  --gold-soft: #F3E3A6;
+  --gold-deep: #8A6A14;
+  --ivory: #F5F1E8;
+  --sage: #879B91;
+  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --title: var(--serif);
+  --display: var(--sans);
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+
+  --bg: var(--midnight);
+  --bg-card: var(--charcoal);
+  --bg-card-hover: var(--charcoal-2);
+  --bg-raised: #212938;
+  --fg: var(--ivory);
+  --fg-sec: #B7BDC8;
+  --mut: rgba(245, 241, 232, 0.66);
+  --acc: var(--gold);
+  --line: rgba(217, 181, 74, 0.24);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+
+  background: var(--midnight);
+  position: relative;
+  overflow: hidden;
+}
+#perjalanan::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 50% at 85% 10%, rgba(217, 181, 74, 0.09), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(135, 155, 145, 0.09), transparent 70%);
+}
+#perjalanan .wrap { position: relative; }
+
+/* Judul section */
+#perjalanan h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(2.1rem, 4.6vw, 3.4rem); line-height: 1.1; }
+#perjalanan h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+#perjalanan .eyebrow {
+  display: inline-flex; align-items: center; gap: 14px; margin-bottom: 16px;
+  font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 1.08rem;
+  letter-spacing: 0.01em; text-transform: none; color: var(--acc);
+}
+#perjalanan .eyebrow::before { content: ""; counter-increment: none; width: 34px; height: 1px; background: currentColor; font-size: 0; opacity: 0.8; }
+#perjalanan .eyebrow::after { content: none; }
+
+/* Tab tahun & garis progres */
+#perjalanan .timeline-tab-yr { font-family: var(--serif); font-weight: 600; color: var(--gold-soft); }
+#perjalanan .timeline-tab.on .timeline-tab-yr { color: var(--gold); }
+#perjalanan .timeline-tab-title { font-family: var(--sans); }
+#perjalanan .timeline-nav::before { background: rgba(217, 181, 74, 0.2); }
+#perjalanan .timeline-nav::after { background: linear-gradient(to bottom, var(--sage), var(--gold)); box-shadow: 0 0 14px rgba(217, 181, 74, 0.45); transition: height 0.9s var(--ease-out); }
+#perjalanan .timeline-tab.done::before { background: var(--sage); border-color: var(--sage); }
+#perjalanan .timeline-tab.on::before { animation: nodePulse 2.4s ease-out infinite; }
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(217, 181, 74, 0.18), 0 0 18px rgba(217, 181, 74, 0.5); }
+  50% { box-shadow: 0 0 0 11px rgba(217, 181, 74, 0), 0 0 26px rgba(217, 181, 74, 0.65); }
+}
+
+/* Panel: foto terbuka dari atas (seperti versi redesign), teks naik berurutan.
+   - Foto 1 dan 2 muncul BERSAMAAN (tanpa delay).
+   - fill-mode "backwards" (bukan "both"): setelah animasi selesai, transform/clip-path
+     dilepas sehingga efek hover & sentuh di layout.css bisa bekerja. */
+@keyframes photoReveal { from { clip-path: inset(0 0 100% 0); transform: scale(1.12); } to { clip-path: inset(0); transform: none; } }
+@keyframes textRise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+#perjalanan .timeline-panel.swap .timeline-photos img { animation: photoReveal 1.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: 0s; }
+#perjalanan .timeline-panel.swap .timeline-photos,
+#perjalanan .timeline-panel.swap .timeline-panel-info { animation: none; }
+#perjalanan .timeline-panel.swap .timeline-panel-info > * { animation: textRise 0.8s var(--ease-out) backwards; }
+#perjalanan .timeline-panel.swap .timeline-panel-info > :nth-child(2) { animation-delay: 0.08s; }
+#perjalanan .timeline-panel.swap .timeline-panel-info > :nth-child(3) { animation-delay: 0.16s; }
+#perjalanan .timeline-panel.swap .timeline-panel-info > :nth-child(4) { animation-delay: 0.24s; }
+#perjalanan .timeline-panel.swap .timeline-panel-info > :nth-child(5) { animation-delay: 0.32s; }
+
+/* Panel tidak ikut memudar/naik (supaya foto langsung terlihat, tanpa jeda);
+   animasi masuknya dikerjakan oleh foto & teks di atas. */
+#perjalanan .timeline-panel.rv,
+#perjalanan .timeline-panel.rv.in { opacity: 1; transform: none; transition: none; animation: none; }
+
+/* Hover: teks menyala putih seperti hover menu navbar */
+#perjalanan .timeline-tab-yr, #perjalanan .timeline-tab-title { transition: color 0.2s; }
+@media (hover: hover) {
+  #perjalanan .timeline-tab:hover .timeline-tab-yr,
+  #perjalanan .timeline-tab:hover .timeline-tab-title { color: #fff; }
+}
+
+/* Isi panel */
+#perjalanan .timeline-photos img { border-radius: var(--radius-md); border: 1px solid rgba(217, 181, 74, 0.28); }
+#perjalanan .timeline-panel-info h3 { color: var(--ivory); }
+#perjalanan .timeline-panel-info p { color: var(--fg-sec); }
+#perjalanan .timeline-detail-box { background: rgba(135, 155, 145, 0.1); border-left: 3px solid var(--sage); color: var(--fg-sec); }
+#perjalanan .timeline-detail-box strong { font-family: var(--serif); font-style: italic; font-weight: 600; color: var(--gold-soft); }
+#perjalanan .timeline-count { color: var(--gold); }
+
+@media (max-width: 900px) {
+  #perjalanan .timeline-nav { position: relative; gap: 6px; padding-bottom: 14px; }
+  #perjalanan .timeline-nav::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(100% * var(--tl-p, 0)); border-radius: 2px; background: linear-gradient(90deg, var(--sage), var(--gold)); transition: width 0.8s var(--ease-out); }
+  #perjalanan .timeline-nav::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(217, 181, 74, 0.2); }
+  #perjalanan .timeline-tab.on { background: rgba(217, 181, 74, 0.1); border-color: var(--gold); }
+}
+
+/* ==========================================================================
+   4. KEHALUSAN (smooth)
+   - hanya animasikan transform & opacity (jalan di GPU, tidak patah)
+   - filter/brightness diganti opacity, easing dibuat lebih lembut
+   ========================================================================== */
+
+/* Galeri: foto lain TIDAK meredup saat satu foto di-hover */
+
+/* Petunjuk ke browser: elemen ini akan bergerak */
+.marquee-track, #slides img, .dots button::after, .scroll-cue i::after { will-change: transform; }
+main .member-card:hover, main .gallery-item:hover, main .org-card:hover, main .prestasi-card:hover, main .wali-card:hover { will-change: transform; }
+main .member-photo img, main .wali-photo img, main .org-card img, main .prestasi-photo img, main .gallery-item .gallery-img-box img {
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+#perjalanan .timeline-panel.swap .timeline-photos img { will-change: clip-path, transform; }
+
+/* Easing lebih lembut untuk interaksi umum */
+#menu a, .tab-btn, .chip-btn, .g-chip, .timeline-tab, .tl-btn, .social a { transition-timing-function: var(--ease-smooth); }
+#menu a { transition-duration: 0.3s; }
+
+/* Elemen hover yang sebelumnya belum punya transisi sama sekali */
+.btn, .clear-btn, .tl-btn, .modal-avatar-box, .lb-arrow, .lb-thumb, .tab-btn, .chip-btn, .g-chip, .timeline-tab, .org-back, #burger {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 0.35s;
+  transition-timing-function: var(--ease-smooth);
+}
+.timeline-tab::before { transition: background-color 0.35s var(--ease-smooth), border-color 0.35s var(--ease-smooth), box-shadow 0.35s var(--ease-smooth); }
+a, .foot-col > a, .footer-social a { transition-timing-function: var(--ease-smooth); }
+
+/* Pindah halaman: sedikit lebih halus */
+html.pt-leave body { transition: opacity 0.32s var(--ease-soft); }
+
+/* ==========================================================================
+   5. HORMATI prefers-reduced-motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .scroll-cue i::after, #perjalanan .timeline-tab.on::before { animation: none !important; }
+  #slides { transform: none !important; }
+  .js .rv, .js .rv.in { opacity: 1; transform: none; }
+}

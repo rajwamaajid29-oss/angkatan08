@@ -1,0 +1,332 @@
+/* ==========================================================================
+   GALERI · ruang pamer terang
+   Latar putih gading, foto besar tanpa bingkai, keterangan di atas foto,
+   filter kaca melayang. Warna, font, dan motif garis emas
+   sama dengan halaman lain. Hanya mengubah tampilan; markup dan
+   js/galeri.js tidak berubah. Semua aturan dibatasi ke halaman galeri.
+   ========================================================================== */
+
+body[data-page="galeri"] {
+  --g-bg: #faf8f5;
+  --g-card: #ece6d8;
+  --g-gold: #d9b54a;
+  --g-gold-deep: #8a6a14;
+  --g-ink: #141416;
+  --g-mut: #6b6357;
+  --g-line: rgba(138, 106, 20, 0.24);
+  --g-gap: clamp(8px, 1.1vw, 14px);
+  --g-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Bidang galeri ---------- */
+body[data-page="galeri"] .g-sec {
+  position: relative;
+  background:
+    radial-gradient(1000px 520px at 88% 0%, rgba(217, 181, 74, 0.14), transparent 70%),
+    radial-gradient(800px 480px at 0% 65%, rgba(217, 181, 74, 0.07), transparent 70%),
+    linear-gradient(180deg, #ffffff 0, var(--g-bg) 420px);
+  color: var(--g-ink);
+  border-bottom: 0;
+  padding-top: clamp(26px, 3.5vw, 44px);
+  padding-bottom: clamp(70px, 8vw, 120px);
+}
+
+/* ---------- Toolbar melayang ---------- */
+body[data-page="galeri"] .g-toolbar {
+  position: sticky;
+  top: calc(var(--nav-h) + 12px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0 0 clamp(18px, 2.4vw, 28px);
+  padding: 10px 10px 10px clamp(16px, 2vw, 24px);
+  border: 1px solid var(--g-line);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 12px 34px rgba(20, 20, 22, 0.09);
+}
+body[data-page="galeri"] .g-count {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--g-ink);
+}
+body[data-page="galeri"] .g-count:not(:empty)::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 1px;
+  background: var(--g-gold-deep);
+}
+
+/* filter: segmen, sama seperti tab di halaman santri (versi gelap) */
+body[data-page="galeri"] .g-chips {
+  display: flex;
+  justify-content: flex-start;
+  gap: 4px;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--g-line);
+  border-radius: var(--radius-md);
+  background: #f4efe6;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body[data-page="galeri"] .g-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--g-mut);
+  font: 600 0.88rem/1 var(--display);
+  letter-spacing: 0.02em;
+  transform: none;
+  box-shadow: none;
+}
+body[data-page="galeri"] .g-chip:hover { background: rgba(138, 106, 20, 0.1); color: var(--g-ink); transform: none; }
+body[data-page="galeri"] .g-chip.on {
+  background: var(--g-ink);
+  color: #f3e3a6;
+  transform: none;
+  box-shadow: 0 6px 16px rgba(20, 20, 22, 0.2);
+}
+body[data-page="galeri"] .g-chip em {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: inherit;
+  opacity: 0.6;
+}
+body[data-page="galeri"] .g-chip.on em { background: none; color: inherit; opacity: 0.7; }
+body[data-page="galeri"] .g-chip:focus-visible { outline: 2px solid var(--g-gold-deep); outline-offset: 2px; }
+
+/* ---------- Kolom masonry (dibuat oleh js/galeri.js) ---------- */
+body[data-page="galeri"] main .grid-gallery {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g-gap);
+  column-count: auto;
+  grid-template-columns: none;
+  grid-auto-rows: auto;
+}
+body[data-page="galeri"] .g-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-gap);
+}
+body[data-page="galeri"] main .grid-gallery .empty-state { flex: 1; }
+
+/* ---------- Foto ---------- */
+body[data-page="galeri"] main .grid-gallery .gallery-item {
+  position: relative;
+  display: block;
+  height: auto;
+  margin: 0;
+  grid-column: auto;
+  grid-row: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--g-card);
+  box-shadow: 0 2px 4px rgba(20, 20, 22, 0.05), 0 14px 32px rgba(20, 20, 22, 0.12);
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  transform: none;
+  opacity: 0;
+  animation: none;
+  isolation: isolate;
+  transition: transform 0.7s var(--g-ease), box-shadow 0.7s var(--g-ease), opacity 0.4s ease;
+}
+body[data-page="galeri"] main .grid-gallery .gallery-item.g-in {
+  opacity: 1;
+  animation: gReveal 1s var(--g-ease) backwards;
+}
+@keyframes gReveal {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: none; }
+}
+
+body[data-page="galeri"] .grid-gallery .gallery-img-box {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar, 4 / 3);
+  overflow: hidden;
+  border-radius: 0;
+  background: linear-gradient(135deg, #f1ebdd, #e4dccb);
+}
+body[data-page="galeri"] .grid-gallery .gallery-img-box::before,
+body[data-page="galeri"] .grid-gallery .gallery-img-box::after { content: none; }
+body[data-page="galeri"] .grid-gallery .gallery-img-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.8s ease, transform 1.4s var(--g-ease);
+}
+body[data-page="galeri"] .grid-gallery .gallery-img-box img.ld { opacity: 1; transform: scale(1); }
+
+/* keterangan di atas foto, bagian bawah */
+body[data-page="galeri"] .g-note {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: clamp(34px, 5vw, 56px) clamp(12px, 1.4vw, 18px) clamp(11px, 1.3vw, 15px);
+  background: linear-gradient(to top, rgba(9, 12, 18, 0.86) 0%, rgba(9, 12, 18, 0.45) 55%, rgba(9, 12, 18, 0) 100%);
+  font-family: var(--display);
+  font-size: clamp(0.74rem, 1vw, 0.86rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition: padding 0.6s var(--g-ease);
+}
+body[data-page="galeri"] .g-note::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 1px;
+  background: var(--g-gold);
+  transition: width 0.6s var(--g-ease);
+}
+
+/* cincin emas tipis di tepi foto (muncul saat disentuh) */
+body[data-page="galeri"] .gallery-item::before { content: none; }
+body[data-page="galeri"] .gallery-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 22, 0.06);
+  transition: box-shadow 0.5s var(--g-ease);
+  pointer-events: none;
+}
+
+/* ---------- Disentuh ---------- */
+@media (hover: hover) and (pointer: fine) {
+  body[data-page="galeri"] main .grid-gallery .gallery-item.g-in:hover,
+  body[data-page="galeri"] main .grid-gallery .gallery-item.g-in:focus-visible {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 8px rgba(20, 20, 22, 0.06), 0 28px 54px rgba(20, 20, 22, 0.22);
+    outline: none;
+  }
+  body[data-page="galeri"] .gallery-item:hover::after,
+  body[data-page="galeri"] .gallery-item:focus-visible::after { box-shadow: inset 0 0 0 2px rgba(217, 181, 74, 0.9); }
+  body[data-page="galeri"] .gallery-item:hover .gallery-img-box img.ld,
+  body[data-page="galeri"] .gallery-item:focus-visible .gallery-img-box img.ld { transform: scale(1.06); }
+  body[data-page="galeri"] .gallery-item:hover .g-note,
+  body[data-page="galeri"] .gallery-item:focus-visible .g-note { padding-bottom: clamp(16px, 1.8vw, 22px); }
+  body[data-page="galeri"] .gallery-item:hover .g-note::before,
+  body[data-page="galeri"] .gallery-item:focus-visible .g-note::before { width: 34px; }
+}
+@media (hover: none), (pointer: coarse) {
+  body[data-page="galeri"] main .grid-gallery .gallery-item.g-in:active { transform: scale(0.985); }
+}
+body[data-page="galeri"] .gallery-item:focus-visible { outline: 2px solid var(--g-gold-deep); outline-offset: 3px; }
+
+/* ---------- Lihat foto lainnya ---------- */
+body[data-page="galeri"] .g-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(44px, 5.5vw, 68px);
+}
+body[data-page="galeri"] .g-more:empty { display: none; }
+body[data-page="galeri"] .g-more-btn {
+  padding: 14px 32px;
+  border: 1px solid var(--g-ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--g-ink);
+  font: 600 0.95rem/1 var(--sans);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.35s var(--g-ease), color 0.35s var(--g-ease), transform 0.2s ease, box-shadow 0.35s var(--g-ease);
+}
+body[data-page="galeri"] .g-more-btn:hover { background: var(--g-ink); color: #f3e3a6; box-shadow: 0 12px 28px rgba(20, 20, 22, 0.22); }
+body[data-page="galeri"] .g-more-btn:active { transform: scale(0.98); }
+body[data-page="galeri"] .g-more-btn:focus-visible { outline: 2px solid var(--g-gold-deep); outline-offset: 4px; }
+body[data-page="galeri"] .g-more-txt {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.98rem;
+  color: var(--g-mut);
+}
+
+/* ---------- Kosong ---------- */
+body[data-page="galeri"] .g-sec .empty-state {
+  background: #ffffff;
+  border: 1px dashed var(--g-line);
+  border-radius: var(--radius-lg);
+  color: var(--g-ink);
+}
+body[data-page="galeri"] .g-sec .empty-state svg { color: var(--g-gold-deep); }
+body[data-page="galeri"] .g-sec .empty-state h4 { font-family: var(--serif); font-weight: 500; color: var(--g-ink); }
+body[data-page="galeri"] .g-sec .empty-state p { color: var(--g-mut); }
+
+/* ---------- HP ---------- */
+@media (max-width: 640px) {
+  body[data-page="galeri"] { --g-gap: 8px; }
+  body[data-page="galeri"] .g-toolbar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 10px 10px;
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  body[data-page="galeri"] .g-count { padding-left: 6px; font-size: 1.15rem; }
+  body[data-page="galeri"] .g-chips { width: 100%; }
+  body[data-page="galeri"] .g-chip { flex: 1 1 0; justify-content: center; padding: 11px 6px; font-size: 0.84rem; }
+  body[data-page="galeri"] main .grid-gallery .gallery-item { border-radius: var(--radius-sm); }
+  body[data-page="galeri"] .g-note { padding: 30px 10px 9px; font-size: 0.7rem; gap: 7px; letter-spacing: 0.02em; }
+  body[data-page="galeri"] .g-note::before { width: 12px; }
+}
+
+/* ---------- Gerakan dikurangi ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="galeri"] main .grid-gallery .gallery-item { opacity: 1; transition: none; }
+  body[data-page="galeri"] main .grid-gallery .gallery-item.g-in { animation: none; }
+  body[data-page="galeri"] .gallery-img-box img { transform: none; transition: opacity 0.2s; }
+}

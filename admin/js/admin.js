@@ -1,0 +1,225 @@
+/* INTI DASHBOARD: helper UI, modal, notifikasi, mesin CRUD generik, router. */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fotoSrc(p) { if (!p) return ''; return /^(https?:|data:|\/\/)/.test(p) ? p : '../' + encodeURI(p); }
+function tgl(iso) { try { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…' : s; }
+function getPath(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? '' : a[k]; }, o); }
+function setPath(o, p, v) { var k = p.split('.'), l = k.pop(); k.reduce(function (a, x) { return a[x] = a[x] || {}; }, o)[l] = v; }
+
+/* Notifikasi */
+function toast(msg, ok) {
+  var t = document.createElement('div'); t.className = 'toast ' + (ok === false ? 'err' : 'ok'); t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); }, 3200);
+}
+async function simpan(key, val, logMsg) {
+  try { await Store.save(key, val); }
+  catch (e) { toast('Gagal menyimpan: ' + (e && e.message ? e.message : 'periksa koneksi / izin'), false); return false; }
+  if (logMsg) { try { await Store.log(logMsg); } catch (e) { console.warn('Log aktivitas gagal', e); } } // data sudah tersimpan, log gagal bukan error simpan
+  return true;
+}
+
+/* Foto di Firebase Storage: lacak unggahan yang belum disimpan, hapus file yatim */
+var Foto = {
+  pending: [],
+  isStorage: function (u) { return /^https:\/\/(firebasestorage\.googleapis\.com|[^\/]*firebasestorage\.app)\//.test(u || ''); },
+  drop: function (u) { return Foto.isStorage(u) ? Store.removeFile(u) : Promise.resolve(); },
+  discard: function () { var p = Foto.pending; Foto.pending = []; p.forEach(Foto.drop); },
+  settle: function (keep) { var p = Foto.pending; Foto.pending = []; p.forEach(function (u) { if (keep.indexOf(u) < 0) Foto.drop(u); }); }
+};
+
+/* Modal */
+var Modal = {
+  open: function (html, onClose) { $('#modal').innerHTML = html; $('#modalBg').hidden = false; document.body.classList.add('lock'); Modal._c = onClose; var f = $('#modal input,#modal textarea,#modal select'); if (f) f.focus(); },
+  close: function () { Foto.discard(); $('#modalBg').hidden = true; document.body.classList.remove('lock'); $('#modal').innerHTML = ''; },
+  confirm: function (pesan, labelOk) {
+    return new Promise(function (res) {
+      Modal.open('<h3>Konfirmasi</h3><p class="muted">' + esc(pesan) + '</p><div class="m-foot"><button class="btn" data-x="0">Batal</button><button class="btn danger" data-x="1">' + esc(labelOk || 'Hapus') + '</button></div>');
+      $('#modal').onclick = function (e) { var b = e.target.closest('[data-x]'); if (b) { Modal.close(); res(b.dataset.x === '1'); } };
+    });
+  }
+};
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modalBg').hidden) Modal.close(); });
+document.addEventListener('click', function (e) { if (e.target.id === 'modalBg') Modal.close(); });
+
+/* Field form */
+function fieldHTML(f, v) {
+  v = v == null ? '' : v; var n = esc(f.n), req = f.req ? ' required' : '', c = '';
+  if (f.t === 'hidden') return '<input type="hidden" name="' + n + '" value="' + esc(v) + '">';
+  if (f.t === 'textarea') c = '<textarea name="' + n + '" rows="' + (f.rows || 3) + '"' + req + '>' + esc(v) + '</textarea>';
+  else if (f.t === 'select') c = '<select name="' + n + '"' + req + '>' + (function (o) { return v !== '' && o.map(String).indexOf(String(v)) < 0 ? o.concat([v]) : o; })(f.opts()).map(function (o) { return '<option' + (String(o) === String(v) ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+  else if (f.t === 'foto') c = '<div class="foto-f"><img class="prev" src="' + esc(fotoSrc(v)) + '" alt="" onerror="this.style.visibility=\'hidden\'" onload="this.style.visibility=\'visible\'"><div><input name="' + n + '" value="' + esc(v) + '" placeholder="foto/…jpg atau URL"' + req + '><div class="foto-acts" style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm up">Unggah foto<input type="file" accept="image/*" hidden></label><button type="button" class="btn sm danger" data-rmfoto>Hapus foto</button></div></div></div>';
+  else {
+    var list = f.list ? f.list() : null;
+    c = '<input name="' + n + '" type="' + (f.t || 'text') + '" value="' + esc(v) + '"' + req + (list ? ' list="dl_' + n + '"' : '') + '>' + (list ? '<datalist id="dl_' + n + '">' + list.map(function (o) { return '<option value="' + esc(o) + '">'; }).join('') + '</datalist>' : '');
+  }
+  return '<label class="fld' + (f.full || f.t === 'textarea' || f.t === 'foto' ? ' full' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + '</span>' + c + '</label>';
+}
+document.addEventListener('change', async function (e) {
+  if (!e.target.matches('input[type=file]')) return;
+  var input = e.target, file = input.files[0]; if (!file) return;
+  var box = input.closest('.foto-f'), form = input.closest('form'), lbl = input.closest('label'), teks = lbl.firstChild.nodeValue;
+  if (!/^image\//.test(file.type)) { input.value = ''; return toast('File harus berupa gambar (JPG/PNG).', false); }
+  lbl.firstChild.nodeValue = 'Mengunggah…'; lbl.style.pointerEvents = 'none';
+  try {
+    var r = await Store.upload(file), inp = $('input:not([type=file])', box), pv = $('.prev', box);
+    var lama = inp.value; if (Foto.pending.indexOf(lama) > -1) { Foto.pending.splice(Foto.pending.indexOf(lama), 1); Foto.drop(lama); } // ganti foto yang baru diunggah: buang yang sebelumnya
+    Foto.pending.push(r.url);
+    inp.value = r.url; pv.src = r.url; pv.style.visibility = 'visible';
+    if (form && form.elements.w && form.elements.h) { form.elements.w.value = r.w; form.elements.h.value = r.h; }
+    toast('Foto siap, klik Simpan untuk menerapkan.');
+  } catch (err) {
+    var kode = err && err.code || '';
+    toast(/unauthorized|unauthenticated/.test(kode) ? 'Tidak punya izin unggah ke Storage. Cek firebase/storage.rules (email admin) lalu Publish ulang.' :
+      'Foto gagal diunggah: ' + (err && err.message ? err.message : 'periksa koneksi'), false);
+    console.error(err);
+  } finally { lbl.firstChild.nodeValue = teks; lbl.style.pointerEvents = ''; input.value = ''; }
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-rmfoto]'); if (!b) return;
+  var box = b.closest('.foto-f'), inp = $('input:not([type=file])', box), pv = $('.prev', box);
+  inp.value = ''; pv.removeAttribute('src'); pv.style.visibility = 'hidden';
+  toast('Foto dihapus dari form, klik Simpan untuk menerapkan.');
+});
+function readForm(form, fields) {
+  var o = {}; fields.forEach(function (f) { if (f.h) return; var v = form.elements[f.n].value.trim(); o[f.n] = (f.t === 'number' || f.num) && v !== '' ? Number(v) : v; }); return o;
+}
+
+/* Mesin CRUD generik: cfg = {key,title,label,fields,cols,filter,extra,toolbar,addLabel} */
+function crud(el, cfg) {
+  var q = '', fl = '';
+  function rows() {
+    var src = (Store.get(cfg.key) || []).slice();
+    if (cfg.sort) src.sort(function (a, b) { return String(a[cfg.sort] || '').trim().localeCompare(String(b[cfg.sort] || '').trim(), 'id', { sensitivity: 'base' }); });
+    return src.filter(function (r) {
+      if (cfg.fixed && r[cfg.fixed.n] !== cfg.fixed.v) return false;
+      if (fl && r[cfg.filter.n] !== fl) return false;
+      return !q || JSON.stringify(r).toLowerCase().indexOf(q) > -1;
+    });
+  }
+  function draw() {
+    var all = (Store.get(cfg.key) || []).filter(function (r) { return !cfg.fixed || r[cfg.fixed.n] === cfg.fixed.v; }), rs = rows();
+    var f = cfg.filter && !cfg.fixed ? '<select id="cf"><option value="">Semua ' + esc(cfg.filter.l) + '</option>' + cfg.filter.opts().map(function (o) { return '<option' + (o === fl ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '';
+    var tb = (cfg.toolbar || []).map(function (b, i) { return '<button class="btn" data-tb="' + i + '">' + esc(b.l) + '</button>'; }).join('');
+    var fotoCol = cfg.fields.filter(function (x) { return x.t === 'foto'; })[0];
+    el.innerHTML = '<div class="card"><div class="bar"><input id="cq" class="search" placeholder="Cari…" value="' + esc(q) + '">' + f + tb + '<button class="btn gold" id="cadd">+ ' + esc(cfg.addLabel || 'Tambah') + '</button></div>' +
+      '<div class="muted small">' + rs.length + ' dari ' + all.length + ' data</div>' +
+      '<div class="tbl-wrap"><table><thead><tr>' + (fotoCol ? '<th></th>' : '') + cfg.cols.map(function (c) { return '<th>' + esc(c.l) + '</th>'; }).join('') + '<th class="r">Aksi</th></tr></thead><tbody>' +
+      (rs.length ? rs.map(function (r) {
+        return '<tr>' + (fotoCol ? '<td><img class="thumb" loading="lazy" src="' + esc(fotoSrc(r[fotoCol.n])) + '" alt="" onerror="this.style.visibility=\'hidden\'"></td>' : '') +
+          cfg.cols.map(function (c) { return '<td data-l="' + esc(c.l) + '">' + (c.r ? c.r(r) : esc(cut(r[c.n], 60))) + '</td>'; }).join('') +
+          '<td class="r acts">' + (cfg.extra || []).map(function (x, i) { return '<button class="btn sm" data-ex="' + i + '" data-id="' + r.id + '">' + esc(x.l) + '</button>'; }).join('') +
+          '<button class="btn sm" data-ed="' + r.id + '">Edit</button><button class="btn sm danger" data-del="' + r.id + '">Hapus</button></td></tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">Belum ada data yang cocok.</td></tr>') + '</tbody></table></div></div>';
+    var s = $('#cq', el); s.oninput = function () { q = s.value.toLowerCase(); var p = s.selectionStart; draw(); var n = $('#cq', el); n.focus(); n.setSelectionRange(p, p); };
+    if ($('#cf', el)) $('#cf', el).onchange = function () { fl = this.value; draw(); };
+    $('#cadd', el).onclick = function () { form(null); };
+  }
+  function form(row) {
+    var isNew = !row, v = row || (cfg.defaults ? cfg.defaults() : {});
+    if (isNew && cfg.fixed) { v = Object.assign({}, v); v[cfg.fixed.n] = cfg.fixed.v; }
+    Modal.open('<h3>' + (isNew ? 'Tambah' : 'Edit') + ' ' + esc(cfg.label) + '</h3><form id="mf" class="fgrid">' + cfg.fields.map(function (f) { return fieldHTML(f, v[f.n]); }).join('') +
+      '<div class="m-foot full"><button type="button" class="btn" data-close>Batal</button><button class="btn gold">Simpan</button></div></form>');
+    $('[data-close]').onclick = Modal.close;
+    $('#mf').onsubmit = async function (e) {
+      e.preventDefault();
+      var vals = readForm(this, cfg.fields), data = Store.get(cfg.key).slice();
+      if (cfg.auto) Object.assign(vals, cfg.auto);
+      if (cfg.prepare) { var galat = cfg.prepare(vals, row); if (galat) return toast(galat, false); }
+      if (isNew) { vals.id = Store.uid(); data.push(vals); }
+      else { data = data.map(function (r) { return r.id === row.id ? Object.assign({}, r, vals) : r; }); }
+      if (await simpan(cfg.key, data, (isNew ? 'Menambah ' : 'Mengubah ') + cfg.label + ': ' + cut(vals[cfg.title], 40))) {
+        var fotos = cfg.fields.filter(function (x) { return x.t === 'foto'; });
+        if (!isNew) fotos.forEach(function (x) { if (row[x.n] && row[x.n] !== vals[x.n]) Foto.drop(row[x.n]); });
+        Foto.settle(fotos.map(function (x) { return vals[x.n]; })); Modal.close(); toast(cfg.label + ' berhasil ' + (isNew ? 'ditambahkan.' : 'diperbarui.')); draw(); refreshPill(); }
+    };
+  }
+  el.onclick = async function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var data = Store.get(cfg.key), r;
+    if (b.dataset.ed) { r = data.filter(function (x) { return x.id === b.dataset.ed; })[0]; if (r) form(r); }
+    else if (b.dataset.del) {
+      r = data.filter(function (x) { return x.id === b.dataset.del; })[0];
+      var gd = r && cfg.guardDelete ? cfg.guardDelete(r, data) : '';
+      if (gd) { toast(gd, false); return; }
+      if (r && await Modal.confirm('Hapus ' + cfg.label + ' "' + cut(r[cfg.title], 50) + '"? Tindakan ini tidak bisa dibatalkan.')) {
+        if (await simpan(cfg.key, data.filter(function (x) { return x.id !== r.id; }), 'Menghapus ' + cfg.label + ': ' + cut(r[cfg.title], 40))) { cfg.fields.forEach(function (x) { if (x.t === 'foto') Foto.drop(r[x.n]); }); toast(cfg.label + ' dihapus.'); draw(); refreshPill(); }
+      }
+    } else if (b.dataset.ex) {
+      r = data.filter(function (x) { return x.id === b.dataset.id; })[0]; if (r) { await cfg.extra[+b.dataset.ex].fn(r); draw(); refreshPill(); }
+    } else if (b.dataset.tb) { cfg.toolbar[+b.dataset.tb].fn(draw); }
+  };
+  draw();
+}
+
+/* Form objek tunggal (Beranda, Pengaturan). fields: {s: kunci store, n: path, ...} atau {h: judul bagian} */
+function objForm(el, fields, onSaved) {
+  el.innerHTML = '<form id="of" class="card fgrid">' + fields.map(function (f) {
+    if (f.h) return '<h3 class="full sec-h">' + esc(f.h) + '</h3>';
+    return fieldHTML({ n: f.s + '|' + f.n, l: f.l, t: f.t, req: f.req, full: f.full, opts: f.opts, rows: f.rows }, getPath(Store.get(f.s), f.n));
+  }).join('') + '<div class="m-foot full"><button class="btn gold">Simpan Perubahan</button></div></form>';
+  $('#of', el).onsubmit = async function (e) {
+    e.preventDefault(); var form = this, copies = {};
+    fields.forEach(function (f) {
+      if (f.h) return; copies[f.s] = copies[f.s] || JSON.parse(JSON.stringify(Store.get(f.s)));
+      var v = form.elements[f.s + '|' + f.n].value.trim(); setPath(copies[f.s], f.n, f.t === 'number' && v !== '' ? Number(v) : v);
+    });
+    for (var k in copies) { if (!(await simpan(k, copies[k]))) return; }
+    await Store.log('Memperbarui ' + (el.dataset.nama || 'pengaturan')); toast('Perubahan disimpan.'); if (onSaved) onSaved();
+  };
+}
+
+/* Router */
+var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', prestasi: 'Kelola Prestasi', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan',
+  'santri/ikhwan': 'Santri Putra (Ikhwan)', 'santri/akhwat': 'Santriwati Putri (Akhwat)', 'organisasi/ikhwan': 'Organisasi Ikhwan', 'organisasi/akhwat': 'Organisasi Akhwat' };
+function refreshPill() {
+  var n = (Store.get('komentar') || []).filter(function (k) { return k.status === 'Menunggu'; }).length, p = $('#pillKom');
+  if (!p) return;
+  p.hidden = !n; p.textContent = n;
+}
+function route() {
+  var p = location.hash.replace('#', ''); if (!Pages[p]) p = 'dashboard';
+  $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.p === p); });
+  $$('#nav .nav-group').forEach(function (g) { var ada = p.split('/')[0] === g.dataset.g; g.classList.toggle('cur', ada); if (ada) g.classList.add('open'); });
+  $('#pageTitle').textContent = TITLES[p]; $('#view').innerHTML = ''; Modal.close(); closeNav();
+  Pages[p]($('#view')); window.scrollTo(0, 0);
+}
+function closeNav() { document.body.classList.remove('nav-open'); }
+document.addEventListener('click', function (e) { var b = e.target.closest('.nav-parent'); if (b) b.parentNode.classList.toggle('open'); });
+var started = false;
+async function start() {
+  try {
+    for (var k in Seeds) await Store.load(k, Seeds[k]);
+    $('#who').textContent = Store.get('pengaturan').namaAdmin || 'Admin';
+    refreshPill();
+    if (!started) {
+      started = true;
+      $('#burger').onclick = function () { document.body.classList.toggle('nav-open'); };
+      $('#scrim').onclick = closeNav;
+      window.addEventListener('hashchange', route);
+    }
+    route();
+  } catch (e) {
+    $('#view').innerHTML = '<div class="card">Gagal memuat data: ' + esc(e.message) + '<br><span class="muted small">Pastikan Firestore sudah dibuat dan aturan keamanan sudah dipasang (lihat firebase/PANDUAN.md).</span></div>'; console.error(e);
+  }
+}
+function boot() {
+  if (!(window.FirebaseAdapter && window.FirebaseAuth)) { // SDK tidak termuat (offline): mode lokal
+    toast('Firebase tidak termuat, memakai mode lokal (data tidak online).', false); return start();
+  }
+  if (location.protocol === 'file:') { $('#view').innerHTML = '<div class="card"><h3>Buka lewat server lokal</h3><p class="muted">Login Firebase tidak jalan jika file dibuka langsung (file://). Jalankan <code>python -m http.server 8000</code> di folder project, lalu buka <code>http://localhost:8000/admin/</code>.</p></div>'; return; }
+  FirebaseAuth.onChange(function (u) {
+    $('#login').hidden = !!u; $('#logout').hidden = !u;
+    if (u) { Store.setAdapter(FirebaseAdapter); start(); }
+    else { $('#view').innerHTML = ''; $('#login').hidden = false; }
+  });
+  $('#loginForm').onsubmit = function (e) {
+    e.preventDefault(); var f = this, b = $('button', f); b.disabled = true; $('#loginErr').textContent = '';
+    FirebaseAuth.login(f.email.value.trim(), f.password.value).catch(function (err) {
+      $('#loginErr').textContent = /invalid|wrong|user-not-found/.test(err.code || '') ? 'Email atau password salah.' : (err.message || 'Gagal masuk.');
+    }).then(function () { b.disabled = false; f.password.value = ''; });
+  };
+  $('#logout').onclick = function () { FirebaseAuth.logout(); };
+}
+window.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 0); });

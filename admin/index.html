@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <script>if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Dashboard Admin · GENERATION X8</title>
+  <link rel="icon" type="image/png" href="../foto/logo/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><img src="../foto/logo/logo-mark.png" alt=""><div><strong>X8 Admin</strong><small>Generation X8</small></div></div>
+    <nav id="nav">
+      <a href="#dashboard" data-p="dashboard">Dashboard</a>
+      <a href="#beranda" data-p="beranda">Kelola Beranda</a>
+      <div class="nav-group" data-g="santri">
+        <button type="button" class="nav-parent">Kelola Santri<span class="chev" aria-hidden="true">⌄</span></button>
+        <div class="nav-sub">
+          <a href="#santri/ikhwan" data-p="santri/ikhwan">Putra (Ikhwan)</a>
+          <a href="#santri/akhwat" data-p="santri/akhwat">Putri (Akhwat)</a>
+        </div>
+      </div>
+      <div class="nav-group" data-g="organisasi">
+        <button type="button" class="nav-parent">Kelola Organisasi<span class="chev" aria-hidden="true">⌄</span></button>
+        <div class="nav-sub">
+          <a href="#organisasi/ikhwan" data-p="organisasi/ikhwan">Ikhwan (Putra)</a>
+          <a href="#organisasi/akhwat" data-p="organisasi/akhwat">Akhwat (Putri)</a>
+        </div>
+      </div>
+      <a href="#galeri" data-p="galeri">Kelola Galeri</a>
+      <a href="#pengaturan" data-p="pengaturan">Pengaturan</a>
+    </nav>
+    <a class="to-site" href="../index.html" target="_blank" rel="noopener">↗ Lihat website publik</a>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="burger" aria-label="Menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="top-actions"><span class="who" id="who">Admin</span><button class="btn sm" id="logout" hidden>Keluar</button></div>
+    </header>
+    <main id="view" class="view"></main>
+  </div>
+  <div class="modal-bg" id="modalBg" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="login" id="login" hidden>
+    <form class="modal" id="loginForm">
+      <div class="brand"><img src="../foto/logo/logo-mark.png" alt=""><div><strong>X8 Admin</strong><small>Masuk untuk mengelola</small></div></div>
+      <label class="fld"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="fld"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="login-err" id="loginErr" role="alert"></p>
+      <button class="btn gold" style="width:100%">Masuk</button>
+    </form>
+  </div>
+
+  <!-- Data asli website publik (hanya dibaca, dipakai sebagai data awal) -->
+  <script src="../js/data/img.js"></script>
+  <script src="../js/data/angkatan.js"></script>
+  <script src="../js/data/waliKelas.js"></script>
+  <script src="../js/data/osis.js"></script>
+  <!-- Dashboard -->
+  <script src="js/storage.js?v=3"></script>
+  <!-- Firebase (SDK compat, tanpa import/module) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/cloudinary-config.js?v=3"></script>
+  <script src="js/firebase-adapter.js?v=3"></script>
+  <script src="js/admin.js?v=6"></script>
+  <script src="js/content.js?v=5"></script>
+  <script src="js/dashboard.js?v=4"></script>
+</body>
+</html>
