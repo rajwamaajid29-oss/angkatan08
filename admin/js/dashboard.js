@@ -4,16 +4,22 @@ Pages.dashboard = function (el) {
   var santri = g('santri'), putra = santri.filter(function (s) { return s.sisi === 'ikhwan'; }).length;
   var org = g('organisasi'), orgPutra = org.filter(function (o) { return o.sayap === 'ikhwan'; }).length;
   var A = Store.get('angkatan'), P = Store.get('pengaturan');
-  var stats = [
+  var sisi = ROLE === 'super' ? null : ROLE, sNama = sisi === 'ikhwan' ? 'Putra' : 'Putri';
+  var stats = sisi ? [
+    ['users', 'Santri ' + sNama, santri.filter(function (s) { return (s.sisi === 'akhwat' ? 'akhwat' : 'ikhwan') === sisi; }).length, 'dikelola oleh akunmu', 'santri/' + sisi],
+    ['org', 'Pengurus ' + sNama, org.filter(function (o) { return o.sayap === sisi; }).length, 'organisasi sisi ' + sisi, 'organisasi/' + sisi],
+    ['image', 'Galeri ' + sNama, g('galeri').filter(function (x) { var k = String(x.kategori).toLowerCase(); return k === sisi || k === 'umum'; }).length, 'foto ' + sisi + ' + umum', 'galeri/' + sisi]
+  ] : [
     ['users', 'Total Santri', santri.length, putra + ' putra · ' + (santri.length - putra) + ' putri', 'santri/ikhwan'],
     ['org', 'Pengurus Organisasi', org.length, orgPutra + ' ikhwan · ' + (org.length - orgPutra) + ' akhwat', 'organisasi/ikhwan'],
     ['image', 'Total Galeri', g('galeri').length, g('kategoriGaleri').length + ' kategori', 'galeri'],
     ['cap', 'Wali Kelas', g('wali').length, 'pendamping angkatan', 'beranda']
   ];
-  var quick = [['home', 'Edit beranda', '#beranda'], ['image', 'Tambah foto galeri', '#galeri'], ['users', 'Kelola santri putri', '#santri/akhwat'], ['set', 'Pengaturan', '#pengaturan']];
+  var quick = sisi ? [['users', 'Kelola santri ' + sNama.toLowerCase(), '#santri/' + sisi], ['org', 'Kelola organisasi ' + sNama.toLowerCase(), '#organisasi/' + sisi], ['image', 'Kelola galeri ' + sNama.toLowerCase(), '#galeri/' + sisi]]
+    : [['home', 'Edit beranda', '#beranda'], ['image', 'Tambah foto galeri', '#galeri'], ['users', 'Kelola santri putri', '#santri/akhwat'], ['shield', 'Kelola admin', '#admin'], ['set', 'Pengaturan', '#pengaturan']];
   var akt = g('aktivitas');
-  el.innerHTML = '<div class="hello card"><div><h2>Halo, ' + esc(P.namaAdmin || 'Admin') + ' 👋</h2><p class="muted">Kelola konten website ' + esc(A.nama) + ' · ' + esc(A.pesantren) + ' (' + esc(A.tahunMasuk) + '–' + esc(A.tahunLulus) + ').</p></div>' +
-    '<a class="btn gold lg" href="#santri/ikhwan">' + ico('plus') + 'Tambah Santri</a></div>' +
+  el.innerHTML = '<div class="hello card"><div><h2>Halo, ' + esc(ROLE === 'super' ? (P.namaAdmin || 'Admin') : USER.split('@')[0]) + ' 👋</h2><p class="muted">Kelola konten website ' + esc(A.nama) + ' · ' + esc(A.pesantren) + ' (' + esc(A.tahunMasuk) + '–' + esc(A.tahunLulus) + ').</p></div>' +
+    '<a class="btn gold lg" href="#santri/' + (sisi || 'ikhwan') + '">' + ico('plus') + 'Tambah Santri' + (sisi ? ' ' + sNama : '') + '</a></div>' +
     '<div class="stats">' + stats.map(function (s) {
       return '<a class="stat card" href="#' + s[4] + '"><span class="s-ic">' + ico(s[0]) + '</span><span class="muted small">' + s[1] + '</span><strong>' + s[2] + '</strong><span class="small muted">' + esc(s[3]) + '</span><span class="go">' + ico('arrow') + '</span></a>';
     }).join('') + '</div>' +

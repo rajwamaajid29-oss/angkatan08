@@ -16,6 +16,16 @@
       try { D[d.name.split('/').pop()] = JSON.parse(d.fields.json.stringValue); } catch (e) { /* lewati dokumen rusak */ }
     });
 
+    /* Santri & organisasi tersimpan per sisi (santri_ikhwan / santri_akhwat, dst.). Gabungkan; sisi yang belum ada diambil dari dokumen lama. */
+    var PECAH = { santri: ['sisi', ['ikhwan', 'akhwat'], 'ikhwan'], organisasi: ['sayap', ['ikhwan', 'akhwat'], 'ikhwan'], galeri: ['kategori', ['ikhwan', 'akhwat', 'umum'], 'umum'] };
+    Object.keys(PECAH).forEach(function (k) {
+      var f = PECAH[k][0], sides = PECAH[k][1], dflt = PECAH[k][2];
+      if (!sides.some(function (s) { return Array.isArray(D[k + '_' + s]); })) return;
+      var lama = Array.isArray(D[k]) ? D[k] : [];
+      function sisi(s) { return lama.filter(function (r) { var v = String(r[f] || '').toLowerCase(); return (sides.indexOf(v) > -1 ? v : dflt) === s; }); }
+      D[k] = sides.reduce(function (acc, s) { return acc.concat(Array.isArray(D[k + '_' + s]) ? D[k + '_' + s] : sisi(s)); }, []);
+    });
+
     if (D.angkatan && typeof ANGKATAN !== 'undefined') Object.assign(ANGKATAN, D.angkatan);
     if (ada(D.wali) && typeof WALI !== 'undefined') ganti(WALI, D.wali);
     if (ada(D.santri)) {

@@ -1,11 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Semua orang boleh MEMBACA (website publik). Hanya admin yang boleh MENULIS.
+
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function me()       { return /databases/$(database)/documents/admins/$(request.auth.token.email); }
+    // Superadmin: HANYA satu akun ini. Samakan dengan SUPER_EMAILS di admin/js/firebase-config.js
+    function isRoot()   { return signedIn() && request.auth.token.email in ['superadmin@angkatan08.com']; }
+    function role()     { return exists(me()) ? get(me()).data.role : ''; }
+    function isSuper()  { return isRoot(); }
+    function isAdmin()  { return isSuper() || (signedIn() && role() in ['ikhwan', 'akhwat']); }
+
+    // Konten website: semua orang boleh MEMBACA. Menulis tergantung peran:
+    //  - superadmin: semua dokumen
+    //  - admin ikhwan (putra): santri_ikhwan, organisasi_ikhwan, galeri_ikhwan, galeri_umum
+    //  - admin akhwat (putri): santri_akhwat, organisasi_akhwat, galeri_akhwat, galeri_umum
+    //  - galeri_umum (tampil di galeri putra & putri) boleh ditulis kedua admin; dokumen lain: hanya superadmin
+    //  - semua admin: boleh menambah log aktivitas
     match /x8/{doc} {
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.email in ['rajwamaajid29@gmail.com'];
+      allow write: if isSuper()
+                   || (signedIn() && role() == 'ikhwan' && doc in ['santri_ikhwan', 'organisasi_ikhwan', 'galeri_ikhwan', 'galeri_umum'])
+                   || (signedIn() && role() == 'akhwat' && doc in ['santri_akhwat', 'organisasi_akhwat', 'galeri_akhwat', 'galeri_umum'])
+                   || (isAdmin() && doc == 'aktivitas');
+    }
+
+    // Daftar admin & perannya. ID dokumen = email huruf kecil, isi: { role: 'ikhwan' | 'akhwat' }  (superadmin hanya satu, lewat isRoot di atas)
+    match /admins/{email} {
+      allow read: if signedIn() && (request.auth.token.email == email || isSuper());
+      allow write: if isSuper();
     }
   }
 }

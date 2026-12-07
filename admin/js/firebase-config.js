@@ -8,3 +8,7 @@ var FIREBASE_CONFIG = {
   appId: "1:440401833684:web:b20671b4620ba8633c1541",
   measurementId: "G-KHHMHC9Q3Z"
 };
+
+/* Superadmin utama. Selalu punya akses penuh (juga dipakai sebagai "kunci awal" sebelum ada daftar admin).
+   Superadmin hanya satu. Admin lain (putra / putri) didaftarkan dari menu "Kelola Admin" di dashboard. Samakan dengan firebase/firestore.rules. */
+var SUPER_EMAILS = ['superadmin@angkatan08.com'];

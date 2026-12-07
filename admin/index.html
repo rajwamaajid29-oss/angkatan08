@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=7">
+  <link rel="stylesheet" href="css/admin.css?v=12">
 </head>
 <body>
   <!-- Ikon (sprite SVG) -->
@@ -39,6 +39,7 @@
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-up" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
       <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
     </defs>
   </svg>
@@ -69,12 +70,26 @@
         </div>
       </div>
       <a href="#galeri" data-p="galeri"><svg class="ic"><use href="#i-image"/></svg><span>Kelola Galeri</span></a>
+      <a href="#galeri/ikhwan" data-p="galeri/ikhwan" data-only="ikhwan"><svg class="ic"><use href="#i-image"/></svg><span>Galeri Putra</span></a>
+      <a href="#galeri/akhwat" data-p="galeri/akhwat" data-only="akhwat"><svg class="ic"><use href="#i-image"/></svg><span>Galeri Putri</span></a>
       <div class="nav-label">Sistem</div>
+      <a href="#admin" data-p="admin"><svg class="ic"><use href="#i-shield"/></svg><span>Kelola Admin</span></a>
       <a href="#pengaturan" data-p="pengaturan"><svg class="ic"><use href="#i-set"/></svg><span>Pengaturan</span></a>
     </nav>
     <a class="to-site" href="../index.html" target="_blank" rel="noopener"><svg class="ic"><use href="#i-ext"/></svg><span>Lihat website publik</span></a>
   </aside>
   <div class="scrim" id="scrim"></div>
+
+  <!-- Navigasi bawah (ponsel & tablet) -->
+  <nav class="bnav" id="bnav" aria-label="Navigasi bawah">
+    <span class="bn-bubble" aria-hidden="true"></span>
+    <a class="bn-i" href="#dashboard" data-b="0"><span class="bn-ic"><svg class="ic"><use href="#i-dash"/></svg></span><span class="bn-l">Dashboard</span></a>
+    <button class="bn-i" type="button" data-b="1" data-g="santri" aria-haspopup="true" aria-expanded="false"><span class="bn-ic"><svg class="ic"><use href="#i-users"/></svg></span><span class="bn-l">Santri</span></button>
+    <button class="bn-i" type="button" data-b="2" data-g="organisasi" aria-haspopup="true" aria-expanded="false"><span class="bn-ic"><svg class="ic"><use href="#i-org"/></svg></span><span class="bn-l">Organisasi</span></button>
+    <a class="bn-i" href="#galeri" data-b="3"><span class="bn-ic"><svg class="ic"><use href="#i-image"/></svg></span><span class="bn-l">Galeri</span></a>
+    <button class="bn-i" type="button" data-b="4" id="bnMenu"><span class="bn-ic"><svg class="ic"><use href="#i-menu"/></svg></span><span class="bn-l">Menu</span></button>
+    <div class="bn-pop" id="bnPop" hidden></div>
+  </nav>
 
   <div class="main">
     <header class="topbar">
@@ -85,7 +100,7 @@
       </div>
       <div class="top-actions">
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Ganti tema"><svg class="ic"><use href="#i-moon"/></svg></button>
-        <div class="who-chip"><span class="avatar" id="avatar">A</span><span class="who" id="who">Admin</span></div>
+        <div class="who-chip"><span class="avatar" id="avatar">A</span><span class="who" id="who">Admin</span><span class="role-tag" id="roleTag"></span></div>
         <button class="btn sm ghost" id="logout" type="button" hidden><svg class="ic"><use href="#i-out"/></svg><span class="lbl">Keluar</span></button>
       </div>
     </header>
@@ -111,17 +126,17 @@
   <script src="../js/data/waliKelas.js"></script>
   <script src="../js/data/osis.js"></script>
   <!-- Dashboard -->
-  <script src="js/storage.js?v=3"></script>
+  <script src="js/storage.js?v=4"></script>
   <!-- Firebase (SDK compat, tanpa import/module) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
-  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/firebase-config.js?v=6"></script>
   <script src="js/cloudinary-config.js?v=3"></script>
-  <script src="js/firebase-adapter.js?v=3"></script>
-  <script src="js/admin.js?v=8"></script>
-  <script src="js/content.js?v=6"></script>
-  <script src="js/dashboard.js?v=5"></script>
+  <script src="js/firebase-adapter.js?v=8"></script>
+  <script src="js/admin.js?v=14"></script>
+  <script src="js/content.js?v=11"></script>
+  <script src="js/dashboard.js?v=8"></script>
 </body>
 </html>

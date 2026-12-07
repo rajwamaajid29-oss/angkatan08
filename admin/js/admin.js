@@ -95,12 +95,13 @@ function crud(el, cfg) {
     if (cfg.sort) src.sort(function (a, b) { return String(a[cfg.sort] || '').trim().localeCompare(String(b[cfg.sort] || '').trim(), 'id', { sensitivity: 'base' }); });
     return src.filter(function (r) {
       if (cfg.fixed && r[cfg.fixed.n] !== cfg.fixed.v) return false;
+      if (cfg.scope && cfg.scope.vals.indexOf(r[cfg.scope.n]) < 0) return false;
       if (fl && r[cfg.filter.n] !== fl) return false;
       return !q || JSON.stringify(r).toLowerCase().indexOf(q) > -1;
     });
   }
   function draw() {
-    var all = (Store.get(cfg.key) || []).filter(function (r) { return !cfg.fixed || r[cfg.fixed.n] === cfg.fixed.v; }), rs = rows();
+    var all = (Store.get(cfg.key) || []).filter(function (r) { return (!cfg.fixed || r[cfg.fixed.n] === cfg.fixed.v) && (!cfg.scope || cfg.scope.vals.indexOf(r[cfg.scope.n]) > -1); }), rs = rows();
     var f = cfg.filter && !cfg.fixed ? '<select id="cf"><option value="">Semua ' + esc(cfg.filter.l) + '</option>' + cfg.filter.opts().map(function (o) { return '<option' + (o === fl ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '';
     var tb = (cfg.toolbar || []).map(function (b, i) { return '<button class="btn" data-tb="' + i + '">' + esc(b.l) + '</button>'; }).join('');
     var fotoCol = cfg.fields.filter(function (x) { return x.t === 'foto'; })[0];
@@ -172,9 +173,27 @@ function objForm(el, fields, onSaved) {
 }
 
 /* Router */
-var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', prestasi: 'Kelola Prestasi', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan',
+var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', 'galeri/ikhwan': 'Galeri Putra', 'galeri/akhwat': 'Galeri Putri', prestasi: 'Kelola Prestasi', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan', admin: 'Kelola Admin',
   'santri/ikhwan': 'Santri Putra (Ikhwan)', 'santri/akhwat': 'Santriwati Putri (Akhwat)', 'organisasi/ikhwan': 'Organisasi Ikhwan', 'organisasi/akhwat': 'Organisasi Akhwat' };
-function setWho() { var n = (Store.get('pengaturan') || {}).namaAdmin || 'Admin'; $('#who').textContent = n; $('#avatar').textContent = n.trim().charAt(0).toUpperCase() || 'A'; }
+/* Peran akun yang sedang masuk: 'super' (semua), 'ikhwan' (putra saja), 'akhwat' (putri saja). Mode lokal = super. */
+var ROLE = 'super', USER = '', ROLE_NAME = { super: 'Superadmin', ikhwan: 'Admin Putra', akhwat: 'Admin Putri' };
+function can(p) {
+  if (ROLE === 'super' || p === 'dashboard') return true;
+  var a = p.split('/'); return (a[0] === 'santri' || a[0] === 'organisasi' || a[0] === 'galeri') && a[1] === ROLE;
+}
+function applyRole() {
+  document.body.dataset.role = ROLE;
+  $$('#nav a[data-p]').forEach(function (a) { a.hidden = !can(a.dataset.p) || !!(a.dataset.only && a.dataset.only !== ROLE); });
+  $$('#nav .nav-group').forEach(function (g) { g.hidden = !$$('.nav-sub a', g).some(function (a) { return !a.hidden; }); });
+  $$('#nav .nav-label').forEach(function (l) { var n = l.nextElementSibling, show = false; while (n && !n.classList.contains('nav-label')) { if (!n.hidden) show = true; n = n.nextElementSibling; } l.hidden = !show; });
+  var gt = $('#bnav [data-b="3"]'); if (gt) gt.setAttribute('href', ROLE === 'super' ? '#galeri' : '#galeri/' + ROLE); // admin putra/putri: galeri sisinya
+  $$('#bnav .bn-i').forEach(function (b) {
+    var g = b.dataset.g, href = b.getAttribute('href');
+    b.hidden = b.id === 'bnMenu' ? ROLE !== 'super' : g ? !BN_SUB[g].some(function (s) { return can(s[0]); }) : (href ? !can(href.slice(1)) : false);
+  });
+  $('#roleTag').textContent = ROLE_NAME[ROLE]; var bs = $('.brand small'); if (bs) bs.textContent = ROLE_NAME[ROLE];
+}
+function setWho() { var n = ROLE === 'super' ? ((Store.get('pengaturan') || {}).namaAdmin || 'Admin') : (USER.split('@')[0] || 'Admin'); $('#who').textContent = n; $('#avatar').textContent = n.trim().charAt(0).toUpperCase() || 'A'; }
 function refreshPill() {
   var n = (Store.get('komentar') || []).filter(function (k) { return k.status === 'Menunggu'; }).length, p = $('#pillKom');
   if (!p) return;
@@ -182,9 +201,10 @@ function refreshPill() {
 }
 function route() {
   var p = location.hash.replace('#', ''); if (!Pages[p]) p = 'dashboard';
+  if (!can(p)) { toast('Akunmu tidak punya akses ke halaman itu.', false); p = 'dashboard'; history.replaceState(null, '', '#dashboard'); }
   $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.p === p); });
   $$('#nav .nav-group').forEach(function (g) { var ada = p.split('/')[0] === g.dataset.g; g.classList.toggle('cur', ada); if (ada) g.classList.add('open'); });
-  $('#pageTitle').textContent = TITLES[p]; $('#crumb').textContent = p.indexOf('/') > 0 ? TITLES[p.split('/')[0]] + ' › ' + TITLES[p] : 'Admin › ' + TITLES[p]; $('#view').innerHTML = ''; Modal.close(); closeNav();
+  syncBnav(p); $('#pageTitle').textContent = TITLES[p]; $('#crumb').textContent = p.indexOf('/') > 0 ? TITLES[p.split('/')[0]] + ' › ' + TITLES[p] : 'Admin › ' + TITLES[p]; $('#view').innerHTML = ''; Modal.close(); closeNav();
   Pages[p]($('#view')); window.scrollTo(0, 0);
 }
 function paintTheme() {
@@ -196,11 +216,38 @@ function toggleTheme() {
   var l = document.documentElement.getAttribute('data-theme') === 'light', n = l ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('x8-theme', n); } catch (e) {} paintTheme();
 }
+/* Navigasi bawah: tandai tab aktif, geser bubble, kelola submenu. Tab yang disembunyikan (sesuai peran) tidak dihitung. */
+var BN_GROUP = { santri: 1, organisasi: 2 }, BN_DIRECT = { dashboard: 0, galeri: 3 };
+var BN_SUB = { santri: [['santri/ikhwan', 'Putra'], ['santri/akhwat', 'Putri']], organisasi: [['organisasi/ikhwan', 'Putra'], ['organisasi/akhwat', 'Putri']] };
+function bnIndex(p) { var g = p.split('/')[0]; if (g in BN_GROUP) return BN_GROUP[g]; if (g in BN_DIRECT) return BN_DIRECT[g]; return 4; }
+function bnVis() { return $$('#bnav .bn-i').filter(function (b) { return !b.hidden; }); }
+function closePop() { var pop = $('#bnPop'); if (!pop) return; pop.hidden = true; $$('#bnav [data-g]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
+function syncBnav(p) {
+  var bar = $('#bnav'); if (!bar) return; var idx = bnIndex(p), vis = bnVis();
+  var cur = vis.filter(function (b) { return +b.dataset.b === idx; })[0] || vis[vis.length - 1], i = vis.indexOf(cur);
+  bar.style.setProperty('--n', vis.length); bar.style.setProperty('--i', i); bar.dataset.edge = i === 0 ? 'first' : (i === vis.length - 1 ? 'last' : '');
+  $$('#bnav .bn-i').forEach(function (b) { b.classList.toggle('on', b === cur); });
+  closePop();
+}
+document.addEventListener('click', function (e) {
+  var menu = e.target.closest('#bnMenu'); if (menu) { closePop(); document.body.classList.add('nav-open'); return; }
+  var g = e.target.closest('#bnav [data-g]'), pop = $('#bnPop');
+  if (g) {
+    var open = !pop.hidden && pop.dataset.g === g.dataset.g; closePop(); if (open) return;
+    var subs = BN_SUB[g.dataset.g].filter(function (s) { return can(s[0]); });
+    if (subs.length === 1) { location.hash = '#' + subs[0][0]; return; } // admin putra/putri: langsung ke halaman sisinya
+    var cur = location.hash.replace('#', '');
+    pop.innerHTML = subs.map(function (s) { return '<a href="#' + s[0] + '"' + (s[0] === cur ? ' class="on"' : '') + '>' + s[1] + '</a>'; }).join('');
+    pop.dataset.g = g.dataset.g; pop.style.setProperty('--pi', bnVis().indexOf(g)); pop.hidden = false; g.setAttribute('aria-expanded', 'true'); return;
+  }
+  if (!e.target.closest('#bnPop')) closePop();
+});
 function closeNav() { document.body.classList.remove('nav-open'); }
 document.addEventListener('click', function (e) { var b = e.target.closest('.nav-parent'); if (b) b.parentNode.classList.toggle('open'); });
 var started = false;
 async function start() {
   try {
+    applyRole();
     for (var k in Seeds) await Store.load(k, Seeds[k]);
     setWho();
     refreshPill();
@@ -220,13 +267,17 @@ async function start() {
 }
 function boot() {
   if (!(window.FirebaseAdapter && window.FirebaseAuth)) { // SDK tidak termuat (offline): mode lokal
-    toast('Firebase tidak termuat, memakai mode lokal (data tidak online).', false); return start();
+    toast('Firebase tidak termuat, memakai mode lokal (data tidak online).', false); ROLE = 'super'; return start();
   }
   if (location.protocol === 'file:') { $('#view').innerHTML = '<div class="card"><h3>Buka lewat server lokal</h3><p class="muted">Login Firebase tidak jalan jika file dibuka langsung (file://). Jalankan <code>python -m http.server 8000</code> di folder project, lalu buka <code>http://localhost:8000/admin/</code>.</p></div>'; return; }
   FirebaseAuth.onChange(function (u) {
     $('#login').hidden = !!u; $('#logout').hidden = !u;
-    if (u) { Store.setAdapter(FirebaseAdapter); start(); }
-    else { $('#view').innerHTML = ''; $('#login').hidden = false; }
+    if (!u) { $('#view').innerHTML = ''; $('#login').hidden = false; return; }
+    FirebaseAuth.role(u).then(function (r) {
+      if (!r) { $('#loginErr').textContent = 'Akun ini belum didaftarkan sebagai admin. Hubungi superadmin.'; $('#login').hidden = false; $('#logout').hidden = true; FirebaseAuth.logout(); return; }
+      ROLE = r; USER = u.email || ''; FirebaseAdapter.setRole(r); Store.setAdapter(FirebaseAdapter);
+      return (r === 'super' ? FirebaseAdapter.migrate().catch(function (e) { console.warn('Migrasi data per sisi gagal', e); }) : Promise.resolve()).then(start);
+    });
   });
   $('#loginForm').onsubmit = function (e) {
     e.preventDefault(); var f = this, b = $('button', f); b.disabled = true; $('#loginErr').textContent = '';

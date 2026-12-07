@@ -22,13 +22,82 @@
     });
   }
 
+  /* Santri & organisasi dipecah per sisi (santri_ikhwan, santri_akhwat, ...) supaya aturan keamanan Firestore
+     bisa membedakan admin putra / putri. Bagi kode dashboard tetap tampak sebagai SATU daftar. */
+  var SHARD = {
+    santri: { f: 'sisi', sides: ['ikhwan', 'akhwat'], d: 'ikhwan' },
+    organisasi: { f: 'sayap', sides: ['ikhwan', 'akhwat'], d: 'ikhwan' },
+    galeri: { f: 'kategori', sides: ['ikhwan', 'akhwat', 'umum'], d: 'umum' }      // 'umum' tampil di galeri putra & putri, boleh ditulis semua admin
+  }, role = 'super', last = {};
+  function sideOf(k, r) { var v = String(r && r[SHARD[k].f] || '').toLowerCase(); return SHARD[k].sides.indexOf(v) > -1 ? v : SHARD[k].d; }
+  function readDoc(name) { return db.collection(COL).doc(name).get().then(function (s) { return s.exists ? JSON.parse(s.data().json) : null; }); }
+  function writeDoc(name, j) {
+    if (j.length > 900000) return Promise.reject(new Error('Data terlalu besar (batas Firestore 1MB per dokumen)'));
+    return db.collection(COL).doc(name).set({ json: j, updated: firebase.firestore.FieldValue.serverTimestamp() }).then(function () { last[name] = j; });
+  }
+  function canWrite(side) { return role === 'super' || role === side || side === 'umum'; }   // 'umum' (galeri) boleh ditulis admin putra & putri
+  function loadShard(k) {
+    var sides = SHARD[k].sides;
+    return Promise.all([readDoc(k)].concat(sides.map(function (s) { return readDoc(k + '_' + s); }))).then(function (r) {
+      var legacy = r[0], part = {}, ada = false;
+      sides.forEach(function (s, i) { part[s] = r[i + 1]; if (r[i + 1] !== null) ada = true; });
+      if (!legacy && !ada) return null;
+      return { legacy: legacy, part: part };
+    });
+  }
+
   window.FirebaseAdapter = {
-    get: function (k) { return db.collection(COL).doc(k).get().then(function (s) { return s.exists ? JSON.parse(s.data().json) : null; }); },
-    set: function (k, v) {
-      var j = JSON.stringify(v);
-      if (j.length > 900000) return Promise.reject(new Error('Data terlalu besar (batas Firestore 1MB per dokumen)'));
-      return db.collection(COL).doc(k).set({ json: j, updated: firebase.firestore.FieldValue.serverTimestamp() }).then(function () { return v; });
+    setRole: function (r) { role = r; last = {}; },
+    get: function (k) {
+      if (!(k in SHARD)) return readDoc(k);
+      return loadShard(k).then(function (d) {
+        if (!d) return null;
+        var out = [];
+        SHARD[k].sides.forEach(function (s) {
+          var a = d.part[s];
+          last[k + '_' + s] = a === null ? null : JSON.stringify(a);                  // null = belum ada, akan ditulis oleh superadmin
+          if (a === null) a = (d.legacy || []).filter(function (x) { return sideOf(k, x) === s; }); // dokumen lama (sebelum dipecah)
+          out = out.concat(a);
+        });
+        return out;
+      });
     },
+    set: function (k, v) {
+      if (!(k in SHARD)) {
+        var j = JSON.stringify(v);
+        if (j.length > 900000) return Promise.reject(new Error('Data terlalu besar (batas Firestore 1MB per dokumen)'));
+        return db.collection(COL).doc(k).set({ json: j, updated: firebase.firestore.FieldValue.serverTimestamp() }).then(function () { return v; });
+      }
+      var jobs = [];
+      SHARD[k].sides.forEach(function (s) {
+        if (!canWrite(s)) return;                                                      // sisi lain bukan wewenang admin ini
+        var name = k + '_' + s, j = JSON.stringify(v.filter(function (x) { return sideOf(k, x) === s; }));
+        if (j !== last[name]) jobs.push(writeDoc(name, j));
+      });
+      return Promise.all(jobs).then(function () { return v; });
+    },
+    /* Superadmin: pecah dokumen lama (santri, organisasi) menjadi dokumen per sisi bila belum ada. Dokumen lama dibiarkan sebagai cadangan. */
+    migrate: function () {
+      return Promise.all(Object.keys(SHARD).map(function (k) {
+        return loadShard(k).then(function (d) {
+          if (!d || !d.legacy) return;
+          return Promise.all(SHARD[k].sides.map(function (s) {
+            if (d.part[s] !== null) return;
+            return writeDoc(k + '_' + s, JSON.stringify(d.legacy.filter(function (x) { return sideOf(k, x) === s; })));
+          }));
+        });
+      }));
+    },
+    /* Buat akun login baru dari dashboard. Memakai instance Firebase kedua agar sesi superadmin tidak berganti. */
+    createAccount: function (email, password) {
+      var app = firebase.apps.filter(function (x) { return x.name === 'akun-baru'; })[0] || firebase.initializeApp(FIREBASE_CONFIG, 'akun-baru');
+      var a2 = app.auth();
+      return a2.createUserWithEmailAndPassword(String(email).trim().toLowerCase(), password).then(function () { return a2.signOut(); });
+    },
+    /* Daftar admin (koleksi "admins", ID = email huruf kecil) */
+    listAdmins: function () { return db.collection('admins').get().then(function (q) { return q.docs.map(function (d) { return { email: d.id, role: d.data().role }; }); }); },
+    setAdmin: function (email, r) { return db.collection('admins').doc(String(email).trim().toLowerCase()).set({ role: r, updated: firebase.firestore.FieldValue.serverTimestamp() }); },
+    removeAdmin: function (email) { return db.collection('admins').doc(String(email).trim().toLowerCase()).delete(); },
     clear: function () { return db.collection(COL).get().then(function (q) { return Promise.all(q.docs.map(function (d) { return d.ref.delete(); })); }); },
     remove: function (url) { return storage.refFromURL(url).delete(); },
     upload: function (file) {
@@ -47,6 +116,12 @@
   window.FirebaseAuth = {
     onChange: function (cb) { auth.onAuthStateChanged(cb); },
     login: function (e, p) { return auth.signInWithEmailAndPassword(e, p); },
-    logout: function () { return auth.signOut(); }
+    logout: function () { return auth.signOut(); },
+    /* Peran akun: 'super' | 'ikhwan' | 'akhwat' | null (belum didaftarkan sebagai admin) */
+    role: function (u) {
+      var em = String(u.email || '').toLowerCase();
+      if ((window.SUPER_EMAILS || []).map(function (x) { return x.toLowerCase(); }).indexOf(em) > -1) return Promise.resolve('super');
+      return db.collection('admins').doc(em).get().then(function (s) { var r = s.exists && s.data().role; return ['ikhwan', 'akhwat'].indexOf(r) > -1 ? r : null; }).catch(function () { return null; });
+    }
   };
 })();

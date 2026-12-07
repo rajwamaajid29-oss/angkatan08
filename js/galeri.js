@@ -20,10 +20,14 @@ let shown = 0;                               // jumlah foto yang sudah ditampilk
 let cols = [];                               // elemen kolom
 let colH = [];                               // perkiraan tinggi tiap kolom (untuk membagi foto)
 
+/* Foto kategori "Umum" tampil di filter Ikhwan maupun Akhwat (dan di Semua) */
+const isUmum = g => String(g.kategori || '').toLowerCase() === 'umum';
+const cocok = (g, k) => k === 'Semua' || isUmum(g) || g.kategori === k;
+
 const ratio = g => Math.min(1.9, Math.max(0.7, (g.w || 4) / (g.h || 3)));   // batasi rasio ekstrem
 
 function renderChips() {
-  const count = k => k === 'Semua' ? GALERI.length : GALERI.filter(g => g.kategori === k).length;
+  const count = k => GALERI.filter(g => cocok(g, k)).length;
   html($('#gChips'), FILTERS.map(f => `
     <button type="button" role="tab" class="g-chip${f.key === activeFilter ? ' on' : ''}" data-k="${f.key}" aria-selected="${f.key === activeFilter}">
       <span>${f.label}</span><em>${count(f.key)}</em>
@@ -116,7 +120,7 @@ function renderMeta() {
 }
 
 function renderGallery() {
-  currentFilteredGallery = GALERI.filter(g => activeFilter === 'Semua' || g.kategori === activeFilter);
+  currentFilteredGallery = GALERI.filter(g => cocok(g, activeFilter));
   setupLightbox(currentFilteredGallery);
 
   if (!currentFilteredGallery.length) {

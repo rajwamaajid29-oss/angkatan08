@@ -36,7 +36,7 @@
     load: function (key, seedFn) {
       if (key in cache) return Promise.resolve(cache[key]);
       return adapter.get(key).then(function (v) {
-        if (v === null || v === undefined) { v = seedFn(); return adapter.set(key, v).then(function () { return v; }); }
+        if (v === null || v === undefined) { v = seedFn(); return adapter.set(key, v).then(function () { return v; }, function (e) { console.warn('Data awal "' + key + '" tidak disimpan (tidak ada izin tulis):', e && e.code); return v; }); }
         return v;
       }).then(function (v) { cache[key] = v; return v; });
     },

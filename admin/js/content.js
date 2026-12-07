@@ -161,6 +161,26 @@ function siapkanOrg(vals, row) {
   });
 });
 
+/* Galeri per sisi untuk admin putra / putri: foto kategori sisinya + foto Umum (Umum tampil di galeri putra DAN putri).
+   Kategori dipilih di form: sisinya sendiri atau Umum. */
+['ikhwan', 'akhwat'].forEach(function (sisi) {
+  Pages['galeri/' + sisi] = function (el) {
+    var kat = sisi === 'ikhwan' ? 'Ikhwan' : 'Akhwat', cap = sisi === 'ikhwan' ? 'Santri (Ikhwan)' : 'Santriwati (Akhwat)';
+    var pilih = function () { return [kat, 'Umum']; };
+    var c = Object.assign({}, CFG.galeri, { scope: { n: 'kategori', vals: [kat, 'Umum'] },
+      filter: { n: 'kategori', l: 'kategori', opts: pilih },
+      addLabel: 'Tambah Foto',
+      defaults: function () { return { caption: cap, kategori: kat, w: 1280, h: 960 }; },
+      cols: [{ n: 'caption', l: 'Caption' }, { n: 'kategori', l: 'Kategori' }] });
+    c.fields = CFG.galeri.fields.map(function (f) {
+      if (f.n === 'caption') return Object.assign({}, f, { opts: function () { return [cap, 'Dokumentasi Angkatan']; } });
+      if (f.n === 'kategori') return Object.assign({}, f, { opts: pilih });
+      return f;
+    });
+    crud(el, c);
+  };
+});
+
 Pages.pengaturan = function (el) {
   el.innerHTML = '<div id="p1" data-nama="pengaturan"></div><div class="card" id="p2"><h3>Data dashboard</h3><p class="muted">Data tersimpan di browser ini (localStorage). Ekspor untuk cadangan atau memindahkan data.</p>' +
     '<div class="bar"><button class="btn" id="exp">Ekspor JSON</button><label class="btn up">Impor JSON<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn danger" id="rst">Reset ke data website</button></div></div>';
@@ -187,4 +207,62 @@ Pages.pengaturan = function (el) {
   $('#rst').onclick = async function () {
     if (await Modal.confirm('Semua data di dashboard (termasuk data online di Firestore) akan dihapus dan dikembalikan ke isi file js/data bawaan. Lanjutkan?', 'Reset')) { await Store.reset(); location.reload(); }
   };
+};
+
+/* Kelola Admin (hanya superadmin). Akun login dibuat di Firebase Console > Authentication; di sini email itu diberi peran. */
+Pages.admin = function (el) {
+  if (!(window.FirebaseAdapter && window.FirebaseAuth)) { el.innerHTML = '<div class="card"><h3>Kelola Admin</h3><p class="muted">Hanya tersedia saat terhubung ke Firebase (mode online).</p></div>'; return; }
+  var LBL = { super: 'Superadmin (satu-satunya)', ikhwan: 'Admin Putra (Ikhwan)', akhwat: 'Admin Putri (Akhwat)' };
+  var OPT = ['ikhwan', 'akhwat'].map(function (k) { return LBL[k]; }), root = (window.SUPER_EMAILS || []).map(function (x) { return x.toLowerCase(); });
+  function kode(l) { return Object.keys(LBL).filter(function (k) { return LBL[k] === l; })[0]; }
+  async function draw() {
+    el.innerHTML = '<div class="card"><p class="muted">Memuat…</p></div>';
+    var list; try { list = await FirebaseAdapter.listAdmins(); } catch (e) { el.innerHTML = '<div class="card">Gagal memuat daftar admin: ' + esc(e.message) + '</div>'; return; }
+    list = list.filter(function (a) { return root.indexOf(a.email) < 0 && a.role !== 'super'; }).sort(function (a, b) { return a.email.localeCompare(b.email); });
+    var rows = root.map(function (e) { return { email: e, role: 'super', lock: 1 }; }).concat(list);
+    el.innerHTML = '<div class="card"><h3>Peran admin</h3><p class="muted">Superadmin mengelola semua menu. Admin Putra hanya Santri &amp; Organisasi sisi putra, Admin Putri hanya sisi putri. Batasan ini dijaga oleh aturan keamanan Firestore, bukan hanya tampilan.</p>' +
+      '<p class="muted small"><b>Cara menambah:</b> klik Tambah Admin, isi email, password, dan peran. Akun login langsung dibuat. Kalau emailnya sudah punya akun, kosongkan saja password dan hanya perannya yang didaftarkan.</p>' +
+      '<div class="bar"><button class="btn gold" id="adAdd">' + ico('plus') + 'Tambah Admin</button></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Peran</th><th class="r">Aksi</th></tr></thead><tbody>' +
+      rows.map(function (a) {
+        return '<tr><td class="c-main" data-l="Email">' + esc(a.email) + '</td><td data-l="Peran"><span class="role-badge ' + (a.role === 'super' ? 'super' : '') + '">' + esc(LBL[a.role] || a.role) + '</span></td><td class="r acts">' +
+          (a.lock ? '<span class="muted small">Superadmin utama</span>' : '<button class="btn sm" data-ed="' + esc(a.email) + '">' + ico('edit') + 'Ubah</button><button class="btn sm danger" data-del="' + esc(a.email) + '">' + ico('trash') + 'Hapus</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    $('#adAdd', el).onclick = function () { form(null); };
+    el.onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ed) form(list.filter(function (x) { return x.email === b.dataset.ed; })[0]);
+      else if (b.dataset.del && await Modal.confirm('Cabut akses admin "' + b.dataset.del + '"? Akun loginnya tidak dihapus, tapi tidak bisa lagi mengubah data.', 'Cabut akses')) {
+        try { await FirebaseAdapter.removeAdmin(b.dataset.del); await Store.log('Mencabut akses admin: ' + b.dataset.del); toast('Akses dicabut.'); draw(); } catch (er) { toast('Gagal: ' + er.message, false); }
+      }
+    };
+  }
+  function form(row) {
+    Modal.open('<h3>' + (row ? 'Ubah' : 'Tambah') + ' admin</h3><form id="adf" class="fgrid">' +
+      (row ? '<label class="fld full"><span>Email</span><input name="email" value="' + esc(row.email) + '" readonly></label>' : fieldHTML({ n: 'email', l: 'Email (sama dengan akun login)', t: 'email', req: 1, full: 1 }, '')) +
+      (row ? '' : fieldHTML({ n: 'password', l: 'Password (min. 8 karakter, kosongkan jika akun sudah ada)', t: 'password', full: 1 }, '')) +
+      fieldHTML({ n: 'role', l: 'Peran', t: 'select', req: 1, full: 1, opts: function () { return OPT; } }, LBL[row ? row.role : 'ikhwan']) +
+      '<div class="m-foot full"><button type="button" class="btn" data-close>Batal</button><button class="btn gold">Simpan</button></div></form>');
+    $('[data-close]').onclick = Modal.close;
+    $('#adf').onsubmit = async function (e) {
+      e.preventDefault(); var em = this.elements.email.value.trim().toLowerCase(), r = kode(this.elements.role.value);
+      if (!/^\S+@\S+\.\S+$/.test(em)) return toast('Email tidak valid.', false);
+      var pw = row ? '' : this.elements.password.value, info = '';
+      if (pw && pw.length < 8) return toast('Password minimal 8 karakter.', false);
+      if (pw) {
+        try { await FirebaseAdapter.createAccount(em, pw); info = ' Akun login dibuat.'; }
+        catch (er) {
+          var k = er && er.code || '';
+          if (k === 'auth/email-already-in-use') info = ' Email sudah punya akun, password tidak diubah.';
+          else if (/operation-not-allowed|admin-restricted/.test(k)) return toast('Pembuatan akun dimatikan di Firebase. Aktifkan: Authentication › Settings › User actions › Enable create (sign-up).', false);
+          else if (k === 'auth/weak-password') return toast('Password terlalu lemah, pakai yang lebih panjang.', false);
+          else if (k === 'auth/invalid-email') return toast('Format email tidak valid.', false);
+          else return toast('Gagal membuat akun: ' + (er.message || k), false);
+        }
+      }
+      try { await FirebaseAdapter.setAdmin(em, r); await Store.log((row ? 'Mengubah' : 'Menambah') + ' admin ' + em + ' → ' + LBL[r]); Modal.close(); toast('Admin disimpan.' + info); draw(); }
+      catch (er) { toast('Akun' + (info ? ' sudah dibuat, tetapi' : '') + ' peran gagal disimpan: ' + er.message + (info ? ' Coba Tambah Admin lagi dengan email yang sama (password dikosongkan).' : ''), false); }
+    };
+  }
+  draw();
 };

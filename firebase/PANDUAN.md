@@ -44,3 +44,28 @@ Satu halaman, dari atas ke bawah:
 - Wali kelas pendamping.
 Data baru (`slide`, `perjalanan`) otomatis dibuat di Firestore saat dashboard dibuka pertama kali setelah update.
 Logo dan menu navbar TIDAK diatur dari admin, tapi lewat kode: ganti file `foto/logo/logo.png` (PNG transparan), dan ubah daftar `MENU` di `js/common.js`.
+
+# Peran admin: Superadmin, Admin Putra, Admin Putri
+| Peran | Boleh mengelola |
+|---|---|
+| **Superadmin** | Semua menu (Beranda, Santri, Organisasi, Galeri, Pengaturan, Kelola Admin) |
+| **Admin Putra (ikhwan)** | Hanya Santri Putra, Organisasi Ikhwan, dan Galeri Putra (kategori Ikhwan) + foto Umum |
+| **Admin Putri (akhwat)** | Hanya Santri Putri, Organisasi Akhwat, dan Galeri Putri (kategori Akhwat) + foto Umum |
+
+Batasan dijaga oleh aturan Firestore (bukan cuma tampilan): admin putra tidak bisa menulis data putri walau lewat console browser. Foto galeri kategori Umum boleh diisi admin putra maupun putri (tampil di galeri Ikhwan dan Akhwat sekaligus). Beranda, Prestasi, Pengaturan, Kelola Admin hanya superadmin.
+
+## Setup sekali (wajib, urutannya penting)
+1. **Publish rules baru**: Firestore > Rules > tempel isi `firebase/firestore.rules` > Publish.
+   Superadmin hanya SATU akun: `superadmin@angkatan08.com`, tertulis di rules (`isRoot`) dan `admin/js/firebase-config.js` (`SUPER_EMAILS`). Mengganti emailnya = ubah kedua tempat itu, harus sama, lalu Publish rules lagi.
+2. **Login sebagai superadmin** sekali lewat dashboard. Saat itu data `santri` dan `organisasi` otomatis dipecah menjadi dokumen per sisi
+   (`santri_ikhwan`, `santri_akhwat`, `organisasi_ikhwan`, `organisasi_akhwat`, `galeri_ikhwan`, `galeri_akhwat`, `galeri_umum`). Dokumen lama `santri`, `organisasi`, dan `galeri` dibiarkan sebagai cadangan; boleh dihapus manual di Firestore setelah yakin semuanya aman.
+3. **Aktifkan pembuatan akun** (sekali): Firebase Console > Authentication > Settings > User actions > nyalakan **Enable create (sign-up)**.
+   Aman: akun yang tidak terdaftar di Kelola Admin tidak punya hak menulis apa pun dan langsung ditolak saat login.
+4. **Tambah admin**: dashboard > **Kelola Admin** > Tambah Admin > isi email, password (min. 8), dan peran. Akun login langsung dibuat.
+   Kalau emailnya sudah punya akun, kosongkan password. Mengganti password: Firebase Console > Authentication > klik akun > Reset password.
+5. Cabut akses dari Kelola Admin > Hapus (akun loginnya tetap ada tapi tidak bisa mengubah apa pun).
+
+## Catatan
+- Website publik (`js/live-data.js`) otomatis menggabungkan dokumen per sisi. Upload `live-data.js` terbaru ke hosting bersamaan dengan dashboard.
+- Semua admin boleh menambah log "Aktivitas terbaru".
+- Nama di dashboard untuk admin putra/putri diambil dari email (sebelum @).
