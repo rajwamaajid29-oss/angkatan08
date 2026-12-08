@@ -5,13 +5,13 @@ const WALI = [
     jabatan: 'Wali Kelas Ikhwan',
     pesan: 'Jadilah seperti bintang di langit: tetap memancarkan cahaya penuntun walau malam terasa begitu pekat.',
     deskripsi: 'Wali Kelas Ikhwan yang mendampingi perjalanan santri ikhwan selama tiga tahun, menjadi pembimbing dalam kegiatan belajar, pembinaan karakter, serta perkembangan santri di lingkungan pesantren.',
-    foto: img('wali-rahmat', 800, 600)
+    foto: '' // foto asli diisi lewat dashboard; avatar inisial dipakai bila kosong
   },
   {
     nama: 'Nur laela sari, S. Sos., Gr.',
     jabatan: 'Wali Kelas Akhwat',
     pesan: 'Everything is gonna be okey as long as we are with ALLAH.',
     deskripsi: 'Wali Kelas Akhwat yang mendampingi perjalanan santri akhwat selama tiga tahun, memberikan bimbingan, perhatian, dan arahan dalam membentuk pribadi yang berilmu serta berakhlak mulia.',
-    foto: img('wali-maryam', 800, 600)
+    foto: '' // foto asli diisi lewat dashboard; avatar inisial dipakai bila kosong
   }
 ];

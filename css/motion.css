@@ -5,7 +5,7 @@
    ISI FILE INI (diambil dari versi redesign):
      1. Animasi  : progres scroll, hero (Ken Burns, titik progres, petunjuk gulir),
                    reveal berurutan (stagger), modal & lightbox
-     2. Hover    : kartu santri, wali kelas, galeri, organisasi, prestasi, dll.
+     2. Hover    : kartu santri, wali kelas, galeri, organisasi, dll.
      3. Halaman Perjalanan : desain lengkap section #perjalanan
 
    YANG TIDAK DIAMBIL: warna, font, layout, dan desain umum situs.
@@ -62,7 +62,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(22px) scale(0.97); } to { opacity: 1; transform: none; } }
 .js .rv.in { animation: rise 0.95s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
-.js .grid-members .rv.in, .js .grid-gallery .rv.in, .js .grid-prestasi .rv.in, .js .wali-grid .rv.in { animation-name: pop; }
+.js .grid-members .rv.in, .js .grid-gallery .rv.in, .js .wali-grid .rv.in { animation-name: pop; }
 .js .grid-gallery .gallery-item.in { animation: pop 0.7s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
 
 /* ---------- Modal & lightbox ---------- */
@@ -163,16 +163,6 @@ main .ot-col { transition: transform 0.5s var(--ease-out), box-shadow 0.5s, bord
   main .org-card:hover .org-card-cta svg { transform: translateX(8px); }
   main .ot-node:hover img { transform: scale(1.08); border-color: var(--gold, #d9b54a); box-shadow: 0 0 0 5px rgba(217, 181, 74, 0.22), 0 16px 32px rgba(9, 12, 18, 0.25); }
   main .ot-col:hover { transform: translateY(-5px); border-color: #8a6a14; box-shadow: 0 18px 38px rgba(9, 12, 18, 0.14); }
-}
-
-/* ---------- Prestasi ---------- */
-main .prestasi-card { transition: transform 0.55s var(--ease-out), box-shadow 0.55s, border-color 0.4s; }
-main .prestasi-photo img { transition: transform 1s var(--ease-out); }
-main .prestasi-link { transition: letter-spacing 0.4s var(--ease-out), color 0.3s; }
-@media (hover: hover) {
-  main .prestasi-card:hover { transform: translateY(-8px); border-color: #8a6a14; box-shadow: 0 26px 54px rgba(9, 12, 18, 0.2); }
-  main .prestasi-card:hover .prestasi-photo img { transform: scale(1.07); }
-  main .prestasi-card:hover .prestasi-link { color: #8a6a14; letter-spacing: 0.02em; }
 }
 
 /* ---------- Tombol tutup modal ---------- */
@@ -299,8 +289,8 @@ main .prestasi-link { transition: letter-spacing 0.4s var(--ease-out), color 0.3
 
 /* Petunjuk ke browser: elemen ini akan bergerak */
 .marquee-track, #slides img, .dots button::after, .scroll-cue i::after { will-change: transform; }
-main .member-card:hover, main .gallery-item:hover, main .org-card:hover, main .prestasi-card:hover, main .wali-card:hover { will-change: transform; }
-main .member-photo img, main .wali-photo img, main .org-card img, main .prestasi-photo img, main .gallery-item .gallery-img-box img {
+main .member-card:hover, main .gallery-item:hover, main .org-card:hover, main .wali-card:hover { will-change: transform; }
+main .member-photo img, main .wali-photo img, main .org-card img, main .gallery-item .gallery-img-box img {
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 #perjalanan .timeline-panel.swap .timeline-photos img { will-change: clip-path, transform; }

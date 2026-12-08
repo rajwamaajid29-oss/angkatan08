@@ -3,7 +3,7 @@
    Lapisan animasi tambahan (dari versi redesign): progres scroll, parallax hero,
    stagger reveal, angka berhitung. Tidak mengubah logika bawaan situs.
    ========================================================================== */
-(() => {
+(window.siap || function (fn) { fn(); })(function () {
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const q = s => document.querySelector(s);
   const qa = s => Array.from(document.querySelectorAll(s));
@@ -49,37 +49,14 @@
   const stagger = el => {
     Array.from(el.children).forEach((c, i) => { if (!c.style.getPropertyValue('--i')) c.style.setProperty('--i', i % 9); });
   };
-  ['#members', '#gGrid', '#pGrid', '#waliGrid', '#orgCards', '#hStats'].forEach(sel => {
+  ['#members', '#gGrid', '#waliGrid', '#orgCards', '#hStats'].forEach(sel => {
     const el = q(sel);
     if (!el) return;
     stagger(el);
     new MutationObserver(() => { el.querySelectorAll(':scope > *').forEach((c, i) => c.style.setProperty('--i', i % 9)); }).observe(el, { childList: true });
   });
 
-  /* 4. Hitung naik (counter) saat terlihat */
-  const fmt = n => new Intl.NumberFormat('id-ID').format(n);
-  const count = (el, to) => {
-    if (REDUCE) { el.textContent = fmt(to); return; }
-    const t0 = performance.now(), dur = 1500;
-    const step = t => {
-      const p = Math.min((t - t0) / dur, 1);
-      el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  };
-  const cio = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    cio.unobserve(e.target);
-    count(e.target, +e.target.dataset.count);
-  }), { threshold: 0.4 });
-  const watch = el => { el.dataset.count = el.dataset.count || parseInt(el.textContent.replace(/\D/g, ''), 10) || 0; el.textContent = '0'; cio.observe(el); };
-
-  /* Angka ringkasan di halaman Prestasi */
-  const waitStat = () => qa('.prestasi-stat-num').forEach(el => { if (!el.dataset.count) watch(el); });
-  waitStat();
-
-  /* 5. Perbaikan: setelah lightbox ditutup, fokus tidak boleh tertinggal di foto
+  /* 4. Perbaikan: setelah lightbox ditutup, fokus tidak boleh tertinggal di foto
         (kalau tertinggal, caption hover "nyangkut" dan tidak mau hilang/muncul normal).
         Hanya untuk pengguna mouse/sentuh; pengguna keyboard tetap punya fokusnya. */
   let usesPointer = false;
@@ -91,4 +68,4 @@
     const a = document.activeElement;
     if (a && a !== document.body && a.closest && a.closest('main, #lb')) a.blur();
   }).observe(lb, { attributes: true, attributeFilter: ['class'] });
-})();
+});

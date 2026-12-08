@@ -30,6 +30,7 @@ const MUSIK = {
   putarOtomatis: true,  // true = musik langsung diputar saat website dibuka (lihat catatan di bawah)
   volumeAwal: 0.7,      // 0 (senyap) sampai 1 (penuh), dipakai saat pertama kali
   fadeMs: 1000,          // lama suara naik pelan saat lagu mulai (0 = tanpa fade)
+  coverLokal: false,     // true = coba foto/cover/<nama-file>.jpg bila cover online tidak ketemu
 
   lagu: [
     { judul: 'The Best of Both Worlds', artis: 'Hannah Montana', file: 'audio/best-of-both-worlds-hannah-montana.mp3' },

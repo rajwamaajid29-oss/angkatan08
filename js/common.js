@@ -64,7 +64,8 @@ const PAGE_TITLES = {
   home: 'Beranda',
   organisasi: 'Struktur Organisasi OSIS',
   galeri: 'Dokumentasi Galeri',
-  santri: 'Keluarga Angkatan'
+  santri: 'Keluarga Angkatan',
+  '404': 'Halaman Tidak Ditemukan'
 };
 document.title = `${A.nama} · ${PAGE_TITLES[PAGE] || 'Angkatan Ke-8'}`;
 
@@ -78,7 +79,10 @@ const MENU = [
 ];
 
 /* Header */
+const mainEl = document.querySelector('main');
+if (mainEl && !mainEl.id) mainEl.id = 'main';
 document.body.insertAdjacentHTML('afterbegin', `
+  <a class="skip-link" href="#main">Lompat ke konten utama</a>
   <header id="nav">
     <div class="wrap bar">
       <a href="index.html" class="brand" id="brand" aria-label="Beranda ${esc(A.nama)}">
@@ -86,7 +90,7 @@ document.body.insertAdjacentHTML('afterbegin', `
         <span>${esc(A.singkat)}</span>
       </a>
       <nav id="menu" aria-label="Menu Utama">
-        ${MENU.map(m => `<a href="${m[0]}" class="${m[2] === PAGE ? 'on' : ''}">${m[1]}</a>`).join('')}
+        ${MENU.map(m => `<a href="${m[0]}" class="${m[2] === PAGE ? 'on' : ''}"${m[2] === PAGE ? ' aria-current="page"' : ''}>${m[1]}</a>`).join('')}
       </nav>
       <button id="burger" aria-label="Buka Menu" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
@@ -164,7 +168,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <button id="lbP" class="lb-arrow prev" aria-label="Foto Sebelumnya">‹</button>
       <figure>
         <div class="lb-photo">
-          <img id="lbImg" alt="" src="">
+          <img id="lbImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
         </div>
         <figcaption>
           <div class="lb-title" id="lbTitle"></div>
@@ -225,17 +229,40 @@ const html = (el, content) => {
 const modal = $('#detailModal');
 const modalClose = $('#modalClose');
 
+/* Fokus keyboard untuk dialog: simpan asal fokus, fokuskan dialog, dan jaga Tab tetap di dalam. */
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+let _fokusAsal = null;
+function simpanFokus() { _fokusAsal = document.activeElement; }
+function pulihkanFokus() {
+  const el = _fokusAsal; _fokusAsal = null;
+  if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+}
+function daftarFokus(el) {
+  return Array.from(el.querySelectorAll(FOCUSABLE)).filter(x => x.getClientRects().length || x === document.activeElement);
+}
+function jebakFokus(el, e) {
+  if (e.key !== 'Tab') return;
+  const f = daftarFokus(el);
+  if (!f.length) { e.preventDefault(); el.focus(); return; }
+  const a = f[0], z = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === a || !el.contains(document.activeElement))) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && (document.activeElement === z || !el.contains(document.activeElement))) { e.preventDefault(); a.focus(); }
+}
+
 function openModal(contentHtml) {
+  simpanFokus();
   $('#modalBody').innerHTML = contentHtml;
   modal.classList.add('on');
   modal.setAttribute('aria-hidden', 'false');
   syncScrollLock();
+  requestAnimationFrame(() => { const f = daftarFokus(modal); (f[0] || modalClose).focus(); });
 }
 
 function closeModal() {
   modal.classList.remove('on');
   modal.setAttribute('aria-hidden', 'true');
   syncScrollLock();
+  pulihkanFokus();
 }
 
 modalClose.onclick = closeModal;
@@ -248,6 +275,7 @@ function openMemberModal(member, gender) {
 
   const val = v => (v && String(v).trim()) ? esc(v) : '<em class="modal-empty">Belum diisi</em>';
   const lokasi = member.alamat || member.asal;
+  const foto = cdn(member.foto, 1200) || avatar(member.nama);
   const item = (icon, label, value, full) => `
     <div class="modal-info-item${full ? ' full' : ''}">
       <span class="mi-ico">${icon}</span>
@@ -256,10 +284,10 @@ function openMemberModal(member, gender) {
 
   const modalHtml = `
     <div class="modal-header-hero">
-      <img src="${member.foto}" alt="" onerror="this.onerror=null;this.src=avatar('Santri')">
+      <img src="${foto}" alt="" onerror="avatarCadangan(this)">
       <div class="modal-header-shade"></div>
       <div class="modal-avatar-box">
-        <img src="${member.foto}" alt="Foto ${esc(member.nama)}" style="--zoom:${member.zoom || 1};--ty:${member.zoomY || 0}px" onerror="this.onerror=null;this.src=avatar(this.alt)">
+        <img src="${foto}" alt="Foto ${esc(member.nama)}" style="--zoom:${member.zoom || 1};--ty:${member.zoomY || 0}px" onerror="avatarCadangan(this)">
       </div>
     </div>
     <div class="modal-content">
@@ -287,7 +315,7 @@ function openMemberModal(member, gender) {
   const avatarBox = $('.modal-avatar-box');
   const openMemberPhoto = () => {
     setupLightbox([{
-      src: member.foto,
+      src: cdn(member.foto, 1600),
       caption: member.nama,
       kategori: gender === 'putra' ? 'Santri Ikhwan' : 'Santriwati Akhwat',
       lokasi: `Kelas ${member.kelas}`,
@@ -326,7 +354,7 @@ function setupLightbox(items) {
   $('#lbCounter').style.display = single ? 'none' : '';
   thumbsContainer.innerHTML = items.map((item, idx) => `
     <button class="lb-thumb ${idx === _lbIndex ? 'on' : ''}" data-idx="${idx}" aria-label="Lihat foto ${idx + 1}">
-      <img src="${item.src}" alt="${esc(item.caption)}" loading="lazy">
+      <img src="${cdn(item.src, 160) || avatar(item.caption)}" alt="${esc(item.caption)}" loading="lazy" onerror="fotoCadangan(this)">
     </button>
   `).join('');
 
@@ -338,6 +366,8 @@ function setupLightbox(items) {
 
 function showLightbox(idx) {
   if (!_lbList.length) return;
+  const sudahTerbuka = $('#lb').classList.contains('on');
+  if (!sudahTerbuka) simpanFokus();
   _lbIndex = (idx + _lbList.length) % _lbList.length;
   const item = _lbList[_lbIndex];
 
@@ -354,8 +384,11 @@ function showLightbox(idx) {
   };
   lbImg.style.objectPosition = item.pos || '';
   lbImg.onload = setOrientation;
-  lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = avatar(item.caption || 'Foto'); };
-  lbImg.src = item.src;
+  lbImg.onerror = () => {
+    lbImg.onerror = null;
+    lbImg.src = face ? avatar(item.caption || 'Foto') : fotoPlaceholder(item.caption || 'Foto Angkatan');
+  };
+  lbImg.src = cdn(item.src, 1600) || (face ? avatar(item.caption || 'Foto') : fotoPlaceholder(item.caption || 'Foto Angkatan'));
   if (lbImg.complete) setOrientation();
   lbImg.alt = item.caption || 'Foto Angkatan';
   $('#lbTitle').textContent = item.caption;
@@ -371,12 +404,14 @@ function showLightbox(idx) {
   $('#lb').classList.add('on');
   $('#lb').setAttribute('aria-hidden', 'false');
   syncScrollLock();
+  if (!sudahTerbuka) requestAnimationFrame(() => { const f = daftarFokus($('#lb')); (f[0] || $('#lbX')).focus(); });
 }
 
 function closeLightbox() {
   $('#lb').classList.remove('on');
   $('#lb').setAttribute('aria-hidden', 'true');
   syncScrollLock();
+  pulihkanFokus();
 }
 
 $('#lbX').onclick = closeLightbox;
@@ -392,10 +427,12 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeLightbox();
     if (e.key === 'ArrowRight') showLightbox(_lbIndex + 1);
     if (e.key === 'ArrowLeft') showLightbox(_lbIndex - 1);
+    if (e.key === 'Tab') jebakFokus($('#lb'), e);
     return;
   }
   if (modal.classList.contains('on')) {
     if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab') jebakFokus(modal, e);
   }
 });
 

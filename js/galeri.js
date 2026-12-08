@@ -5,6 +5,9 @@
    dimuat 24 foto per tahap (tombol "Lihat foto lainnya").
    ========================================================================== */
 
+/* Tunggu data Firestore siap (asinkron). Bila gagal/timeout, data bawaan tetap dipakai. */
+(window.siap || function (fn) { fn(); })(function () {
+
 let currentFilteredGallery = [...GALERI];
 let activeFilter = 'Semua';
 
@@ -76,7 +79,7 @@ function itemHTML(g, idx) {
   return `
     <div class="gallery-item tape-${idx % 3}" data-idx="${idx}" tabindex="0" role="button" style="--ar:${ratio(g).toFixed(3)};--r:${r.toFixed(1)}deg;--tr:${tr}deg" aria-label="Lihat foto ${idx + 1}: ${esc(g.caption)}">
       <div class="gallery-img-box">
-        <img src="${g.src}" alt="${esc(g.caption)}" width="${g.w}" height="${g.h}" loading="lazy" decoding="async" onload="this.classList.add('ld')" onerror="this.onerror=null;this.src=avatar(this.alt)">
+        <img src="${cdn(g.src, 900)}" alt="${esc(g.caption)}" width="${g.w}" height="${g.h}" loading="lazy" decoding="async" onload="this.classList.add('ld')" onerror="fotoCadangan(this)">
       </div>
       <p class="g-note">${esc(g.caption)}</p>
     </div>`;
@@ -186,3 +189,4 @@ $('#gGrid').onkeydown = e => {
 
 renderChips();
 renderGallery();
+});

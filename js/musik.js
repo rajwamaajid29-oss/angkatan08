@@ -179,7 +179,7 @@
 /* ---------- Cover album ----------
      Urutan: 1) field  cover  di js/data/musik.js (manual, paling akurat)
              2) cover album asli dari iTunes Search API (otomatis, perlu internet)
-             3) foto/cover/<nama-file-mp3>.jpg  (cadangan lokal)
+             3) foto/cover/<nama-file-mp3>.jpg  (hanya bila MUSIK.coverLokal = true)
              4) logo angkatan                                                    */
   const KEY_COVER = 'x8-cover-v1';
   const covers = new Array(LIST.length).fill(null);   // { url, album }
@@ -245,8 +245,10 @@
         return { url: found.url, album: t.album || found.album };
       }
     }
-    const lc = localCover(t);
-    if (await canLoad(lc)) return { url: lc, album: t.album || '' };
+    if (MUSIK.coverLokal) {
+      const lc = localCover(t);
+      if (await canLoad(lc)) return { url: lc, album: t.album || '' };
+    }
     return null;
   }
   LIST.forEach((t, i) => {

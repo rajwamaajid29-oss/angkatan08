@@ -2,6 +2,9 @@
    GENERATION X8 - HOME JS (ORIGINAL CINEMATIC HERO + INTERACTIVE)
    ========================================================================== */
 
+/* Tunggu data Firestore siap (asinkron, tidak memblokir render). Bila gagal/timeout, data bawaan tetap dipakai. */
+(window.siap || function (fn) { fn(); })(function () {
+
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* 1. Hero Sinematik Asli */
@@ -45,18 +48,35 @@ $('#hStats').innerHTML = statsData.map(([v, l, c]) => `
 const SLIDE_MS = 6500; // jeda antar foto hero (ms)
 let si = 0;
 let timer = null;
-const n = A.slides.length;
+const SLIDES = (Array.isArray(A.slides) && A.slides.length)
+  ? A.slides
+  : [{ src: fotoPlaceholder('Sampul Angkatan'), alt: A.nama }];
+const n = SLIDES.length;
+const KOSONG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
-$('#slides').innerHTML = A.slides.map((s, i) => `
-  <img src="${s.src}" alt="${esc(s.alt)}" class="${i === 0 ? 'on' : ''}"${s.pos ? ` style="object-position:${s.pos}"` : ''}>
-`).join('');
+/* Foto pertama langsung dimuat; foto lain menyusul saat dibutuhkan (hemat ~1 MB di kunjungan pertama). */
+$('#slides').innerHTML = SLIDES.map((s, i) => {
+  const src = cdn(s.src, 1600);
+  return `
+  <img ${i === 0 ? `src="${src}" fetchpriority="high" decoding="sync"` : `src="${KOSONG}" data-src="${src}" loading="lazy" decoding="async"`} alt="${esc(s.alt)}" class="${i === 0 ? 'on' : ''}" onerror="fotoCadangan(this)"${s.pos ? ` style="object-position:${s.pos}"` : ''}>
+`;
+}).join('');
+const slideImgs = [...$$('#slides img')];
+function muatSlide(i) {
+  const im = slideImgs[((i % n) + n) % n];
+  if (!im || !im.dataset.src || im.dataset.muat) return;
+  im.dataset.muat = '1';
+  im.src = im.dataset.src;
+}
 
-$('#dots').innerHTML = A.slides.map((_, i) => `
+$('#dots').innerHTML = SLIDES.map((_, i) => `
   <button aria-label="Slide ${i + 1}" data-i="${i}" class="${i === 0 ? 'on' : ''}"></button>
 `).join('');
 
 function showSlide(i) {
   si = (i + n) % n;
+  muatSlide(si);
+  muatSlide(si + 1);
   $$('#slides img').forEach((e, k) => e.classList.toggle('on', k === si));
   $$('#dots button').forEach((e, k) => e.classList.toggle('on', k === si));
   clearInterval(timer);
@@ -165,14 +185,13 @@ if (!REDUCE && window.matchMedia('(max-width: 768px)').matches) {
 }
 
 /* 2. Tentang */
-$('#ft1').src = A.fotoTentang[0];
-$('#ft2').src = A.fotoTentang[1];
+$('#ft1').src = cdn((A.fotoTentang && A.fotoTentang[0]) || fotoPlaceholder('Tentang Ikhwan'), 1200);
+$('#ft2').src = cdn((A.fotoTentang && A.fotoTentang[1]) || fotoPlaceholder('Tentang Akhwat'), 1200);
 $('#cerita').innerHTML = A.cerita.map(c => `<p>${esc(c)}</p>`).join('');
 
 /* 3. Perjalanan (Timeline Interaktif) */
 let activeTimelineYear = 0;
-/* Muat semua foto perjalanan di awal supaya langsung tampil saat tab diganti */
-A.perjalanan.forEach(p => p.fotos.forEach(f => { new Image().src = f; }));
+/* Foto dimuat saat section/tab benar-benar dilihat (lazy), bukan di awal halaman. */
 
 function renderTimelineNav() {
   const nav = $('#timelineNav');
@@ -199,7 +218,7 @@ function showTimelineItem(idx, focusTab) {
   box.classList.remove('swap');
   box.innerHTML = `
     <div class="timeline-photos">
-      ${p.fotos.map((f, i) => `<img src="${f}" alt="${esc(p.judul)} - foto ${i + 1}" loading="eager" decoding="sync" data-i="${i}" tabindex="0" role="button" aria-label="Perbesar foto ${i + 1}: ${esc(p.judul)}">`).join('')}
+      ${p.fotos.map((f, i) => `<img src="${cdn(f, 1200)}" alt="${esc(p.judul)} - foto ${i + 1}" loading="lazy" decoding="async" onerror="fotoCadangan(this)" data-i="${i}" tabindex="0" role="button" aria-label="Perbesar foto ${i + 1}: ${esc(p.judul)}">`).join('')}
     </div>
     <div class="timeline-panel-info">
       <span class="timeline-badge">${esc(p.highlight)}</span>
@@ -234,7 +253,7 @@ $('#timelineNav').onkeydown = e => {
 const openTimelinePhoto = img => {
   const p = A.perjalanan[activeTimelineYear];
   setupLightbox(p.fotos.map(f => ({
-    src: f,
+    src: cdn(f, 1600),
     caption: `${p.tahun} · ${p.judul}`,
     kategori: p.highlight
   })));
@@ -270,7 +289,7 @@ showTimelineItem(0);
 $('#waliGrid').innerHTML = WALI.map((w, i) => `
   <article class="wali-card rv" data-wali="${i}" tabindex="0" role="button" aria-label="Lihat foto ${esc(w.nama)}">
     <div class="wali-photo">
-      <img src="${w.foto}" alt="${esc(w.nama)}" loading="lazy" onerror="this.onerror=null;this.src=avatar(this.alt)">
+      <img src="${cdn(w.foto, 900) || avatar(w.nama)}" alt="${esc(w.nama)}" loading="lazy" onerror="avatarCadangan(this)">
     </div>
     <div class="wali-body">
       <h3>${esc(w.nama)}</h3>
@@ -284,7 +303,7 @@ $('#waliGrid').innerHTML = WALI.map((w, i) => `
 const openWaliPhoto = idx => {
   const w = WALI[idx];
   if (!w) return;
-  setupLightbox([{ src: w.foto, caption: w.nama, kategori: w.jabatan, face: true }]);
+  setupLightbox([{ src: cdn(w.foto, 1600), caption: w.nama, kategori: w.jabatan, face: true }]);
   showLightbox(0);
 };
 
@@ -348,7 +367,7 @@ function renderMembers() {
   html($('#members'), shown.map((m, i) => `
     <div class="member-card rv" data-name="${esc(m.nama)}" tabindex="0" role="button" aria-label="Lihat profil ${esc(m.nama)}">
       <div class="member-photo">
-        <img src="${m.foto}" alt="${esc(m.nama)}" loading="lazy"${fokusStyle(m)} onerror="this.onerror=null;this.src=avatar(this.alt)">
+        <img src="${cdn(m.foto, 600) || avatar(m.nama)}" alt="${esc(m.nama)}" loading="lazy"${fokusStyle(m)} onerror="avatarCadangan(this)">
       </div>
       <div class="member-info">
         <h4>${esc(m.nama)}</h4>
@@ -421,7 +440,7 @@ setupLightbox(GALERI);
 html($('#gGrid'), previewList.map((g, i) => `
   <div class="gallery-item rv" data-idx="${i}" tabindex="0" role="button" aria-label="Perbesar foto: ${esc(g.caption)}">
     <div class="gallery-img-box">
-      <img src="${g.src}" alt="${esc(g.caption)}" loading="lazy" onerror="this.onerror=null;this.src=avatar(this.alt)">
+      <img src="${cdn(g.src, 900)}" alt="${esc(g.caption)}" loading="lazy" onerror="fotoCadangan(this)">
     </div>
     <div class="gallery-overlay">${GALERI_CAP(g)}</div>
   </div>
@@ -443,3 +462,4 @@ $('#gGrid').onkeydown = e => {
 };
 
 observe();
+});

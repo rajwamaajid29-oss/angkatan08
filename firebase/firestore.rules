@@ -3,21 +3,30 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null && request.auth.token.email != null; }
-    function me()       { return /databases/$(database)/documents/admins/$(request.auth.token.email); }
+    function email()    { return request.auth.token.email.lower(); }
+    function me()       { return /databases/$(database)/documents/admins/$(email()); }
     // Superadmin: HANYA satu akun ini. Samakan dengan SUPER_EMAILS di admin/js/firebase-config.js
-    function isRoot()   { return signedIn() && request.auth.token.email in ['superadmin@angkatan08.com']; }
+    function isRoot()   { return signedIn() && email() == 'superadmin@angkatan08.com'; }
     function role()     { return exists(me()) ? get(me()).data.role : ''; }
     function isSuper()  { return isRoot(); }
     function isAdmin()  { return isSuper() || (signedIn() && role() in ['ikhwan', 'akhwat']); }
 
-    // Konten website: semua orang boleh MEMBACA. Menulis tergantung peran:
-    //  - superadmin: semua dokumen
-    //  - admin ikhwan (putra): santri_ikhwan, organisasi_ikhwan, galeri_ikhwan, galeri_umum
-    //  - admin akhwat (putri): santri_akhwat, organisasi_akhwat, galeri_akhwat, galeri_umum
-    //  - galeri_umum (tampil di galeri putra & putri) boleh ditulis kedua admin; dokumen lain: hanya superadmin
-    //  - semua admin: boleh menambah log aktivitas
+    // Dokumen yang memang tampil di website publik.
+    // Selain daftar ini (aktivitas, komentar, pengaturan, tampilan, menu) hanya admin yang boleh membaca.
+    function publik(doc) {
+      return doc in ['angkatan', 'slide', 'perjalanan', 'wali',
+                     'santri', 'santri_ikhwan', 'santri_akhwat',
+                     'organisasi', 'organisasi_ikhwan', 'organisasi_akhwat',
+                     'galeri', 'galeri_ikhwan', 'galeri_akhwat', 'galeri_umum',
+                     'kategoriGaleri'];
+    }
+
+    // Konten website. Pengunjung hanya bisa GET dokumen publik satu per satu.
+    // LIST (query seluruh koleksi) ditutup agar log aktivitas & antrean komentar
+    // tidak bisa ikut terbaca lewat satu request.
     match /x8/{doc} {
-      allow read: if true;
+      allow get:  if publik(doc) || isAdmin();
+      allow list: if isAdmin();
       allow write: if isSuper()
                    || (signedIn() && role() == 'ikhwan' && doc in ['santri_ikhwan', 'organisasi_ikhwan', 'galeri_ikhwan', 'galeri_umum'])
                    || (signedIn() && role() == 'akhwat' && doc in ['santri_akhwat', 'organisasi_akhwat', 'galeri_akhwat', 'galeri_umum'])
@@ -25,8 +34,8 @@ service cloud.firestore {
     }
 
     // Daftar admin & perannya. ID dokumen = email huruf kecil, isi: { role: 'ikhwan' | 'akhwat' }  (superadmin hanya satu, lewat isRoot di atas)
-    match /admins/{email} {
-      allow read: if signedIn() && (request.auth.token.email == email || isSuper());
+    match /admins/{emailId} {
+      allow read:  if signedIn() && (email() == emailId || isSuper());
       allow write: if isSuper();
     }
   }

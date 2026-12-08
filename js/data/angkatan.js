@@ -24,7 +24,7 @@ const ANGKATAN = {
       teks: 'Menapaki gerbang Ar-Rasyid pertama kali, saling mengenal dari berbagai penjuru daerah dan menyatukan niat dalam naungan Al-Qur\'an.',
       detail: 'Masa ta\'aruf, adaptasi disiplin pondok, tahsin dasar, dan penentuan target hafalan bersama wali kelas.',
       highlight: 'Ta\'aruf Akbar & Halaqah Perdana',
-      fotos: ['foto/perjalanan/2022-ikhwan.jpg', 'foto/perjalanan/2022-akhwat.jpg']
+      fotos: [fotoPlaceholder('Perjalanan 2022 · Ikhwan'), fotoPlaceholder('Perjalanan 2022 · Akhwat')]
     },
     {
       tahun: 2023,
@@ -32,7 +32,7 @@ const ANGKATAN = {
       teks: 'Rutinitas menghafal kian intensif, mulai aktif dalam kegiatan organisasi, kepanitiaan, serta perlombaan antar-pesantren.',
       detail: 'Pembentukan karakter kepemimpinan, ujian tasmi\' hafalan 5 & 10 juz, serta pengembangan minat bahasa dan sains.',
       highlight: 'Tasmi\' Akbar & LDKS Santri',
-      fotos: ['foto/perjalanan/2023-ikhwan.jpg', 'foto/perjalanan/2023-akhwat.jpg']
+      fotos: [fotoPlaceholder('Perjalanan 2023 · Ikhwan'), fotoPlaceholder('Perjalanan 2023 · Akhwat')]
     },
     {
       tahun: 2024,
@@ -40,7 +40,7 @@ const ANGKATAN = {
       teks: 'Santri kelas akhir memegang tongkat estafet kepemimpinan OSIS Ikhwan & Akhwat, menggerakkan seluruh agenda besar pondok.',
       detail: 'Menyelenggarakan Panggung Kreasi Seni, musabaqah hifdzil Qur\'an tahunan, dan bakti sosial masyarakat.',
       highlight: 'Milad Akbar & Gebyar Bahasa Santri',
-      fotos: ['foto/perjalanan/2024-ikhwan.jpg', 'foto/perjalanan/2024-akhwat.jpg']
+      fotos: [fotoPlaceholder('Perjalanan 2024 · Ikhwan'), fotoPlaceholder('Perjalanan 2024 · Akhwat')]
     },
     {
       tahun: 2025,
@@ -48,18 +48,18 @@ const ANGKATAN = {
       teks: 'Puncak perjuangan: khataman tasmi\' 30 juz, wisuda kelulusan, dan bersiap melangkah melanjutkan studi ke perguruan tinggi.',
       detail: 'Khataman Al-Qur\'an, pembagian ijazah sanad, perpisahan penuh haru, dan pembentukan ikatan alumni Generation X8.',
       highlight: 'Haflah Takharruj & Khataman 30 Juz',
-      fotos: ['foto/perjalanan/2025-ikhwan.jpg', 'foto/perjalanan/2025-akhwat.jpg']
+      fotos: [fotoPlaceholder('Perjalanan 2025 · Ikhwan'), fotoPlaceholder('Perjalanan 2025 · Akhwat')]
     }
   ],
   slides: [
     // selang-seling: putra, putri, putra, putri, ...
-    { src: 'foto/header/header-3-ikhwan-bendera.jpg', alt: 'Santri putra Angkatan 8 bersama wali kelas dan bendera The 08 Absulute' },
-    { src: 'foto/header/header-5-akhwat-wisuda.jpg', alt: 'Santriwati Angkatan 8 saat wisuda memakai selempang Alumnus SMPT Ar-Rasyid' },
-    { src: 'foto/header/header-1-alumni.jpg', alt: 'Alumnus SMPT Ar-Rasyid Angkatan 8' },
-    { src: 'foto/header/header-4-akhwat-sertijab.jpg', alt: 'Santriwati Angkatan 8 pada acara serah terima jabatan (Sertijab) OSIS' },
-    { src: 'foto/header/header-2-studytour.jpg', alt: 'Study Tour Angkatan VIII SMP Tahfidz Ar-Rasyid di Museum Geologi' },
-    { src: 'foto/header/header-6-akhwat-opsa.jpg', alt: 'Santriwati Angkatan 8 pada acara OPSA' }
+    { src: fotoPlaceholder('Santri putra Angkatan 8'), alt: 'Santri putra Angkatan 8 bersama wali kelas dan bendera The 08 Absulute' },
+    { src: fotoPlaceholder('Santriwati Angkatan 8'), alt: 'Santriwati Angkatan 8 saat wisuda memakai selempang Alumnus SMPT Ar-Rasyid' },
+    { src: fotoPlaceholder('Alumnus Angkatan 8'), alt: 'Alumnus SMPT Ar-Rasyid Angkatan 8' },
+    { src: fotoPlaceholder('Sertijab OSIS'), alt: 'Santriwati Angkatan 8 pada acara serah terima jabatan (Sertijab) OSIS' },
+    { src: fotoPlaceholder('Study Tour'), alt: 'Study Tour Angkatan VIII SMP Tahfidz Ar-Rasyid di Museum Geologi' },
+    { src: fotoPlaceholder('OPSA Angkatan 8'), alt: 'Santriwati Angkatan 8 pada acara OPSA' }
   ],
 
-  fotoTentang: ['foto/Tentang Kami/tentang-ikhwan.jpg', 'foto/Tentang Kami/tentang-akhwat.jpg']
+  fotoTentang: [fotoPlaceholder('Tentang Ikhwan'), fotoPlaceholder('Tentang Akhwat')]
 };

@@ -173,7 +173,7 @@ function objForm(el, fields, onSaved) {
 }
 
 /* Router */
-var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', 'galeri/ikhwan': 'Galeri Putra', 'galeri/akhwat': 'Galeri Putri', prestasi: 'Kelola Prestasi', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan', admin: 'Kelola Admin',
+var Pages = {}, TITLES = { dashboard: 'Dashboard', beranda: 'Kelola Beranda', santri: 'Kelola Santri', organisasi: 'Kelola Organisasi', galeri: 'Kelola Galeri', 'galeri/ikhwan': 'Galeri Putra', 'galeri/akhwat': 'Galeri Putri', komentar: 'Kelola Komentar', pengaturan: 'Pengaturan', admin: 'Kelola Admin',
   'santri/ikhwan': 'Santri Putra (Ikhwan)', 'santri/akhwat': 'Santriwati Putri (Akhwat)', 'organisasi/ikhwan': 'Organisasi Ikhwan', 'organisasi/akhwat': 'Organisasi Akhwat' };
 /* Peran akun yang sedang masuk: 'super' (semua), 'ikhwan' (putra saja), 'akhwat' (putri saja). Mode lokal = super. */
 var ROLE = 'super', USER = '', ROLE_NAME = { super: 'Superadmin', ikhwan: 'Admin Putra', akhwat: 'Admin Putri' };

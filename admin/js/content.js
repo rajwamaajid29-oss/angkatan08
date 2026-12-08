@@ -22,7 +22,6 @@ var Seeds = {
   },
   galeri: function () { return withId(GALERI); },
   kategoriGaleri: function () { return KATEGORI_GALERI.filter(function (k) { return k !== 'Semua'; }).concat('Umum'); },
-  prestasi: function () { return withId(PRESTASI); },
   perjalanan: function () { return ANGKATAN.perjalanan.map(function (p) { return { id: Store.uid(), tahun: p.tahun, judul: p.judul, teks: p.teks, detail: p.detail, highlight: p.highlight, foto1: (p.fotos || [])[0] || '', foto2: (p.fotos || [])[1] || '' }; }); },
   slide: function () { return (ANGKATAN.slides || []).map(function (x) { return { id: Store.uid(), src: x.src, alt: x.alt || '' }; }); },
   komentar: function () {
@@ -70,9 +69,6 @@ var CFG = {
       { n: 'caption', l: 'Caption', t: 'select', req: 1, opts: function () { return CAPTION_FOTO; } },
       { n: 'kategori', l: 'Kategori', t: 'select', req: 1, opts: function () { return KATEGORI_FOTO; } },
       { n: 'w', t: 'hidden', num: 1 }, { n: 'h', t: 'hidden', num: 1 }] },
-  prestasi: { key: 'prestasi', label: 'prestasi', title: 'nama', addLabel: 'Tambah Prestasi', defaults: function () { return { tahun: new Date().getFullYear() }; },
-    cols: [{ n: 'nama', l: 'Prestasi' }, { n: 'penerima', l: 'Peraih' }, { n: 'kategori', l: 'Kategori' }, { n: 'tingkat', l: 'Tingkat' }, { n: 'tahun', l: 'Tahun' }],
-    fields: [{ n: 'nama', l: 'Nama prestasi', req: 1, full: 1 }, { n: 'penerima', l: 'Peraih', req: 1 }, { n: 'kategori', l: 'Kategori', req: 1, list: function () { return uniq('prestasi', 'kategori'); } }, { n: 'tingkat', l: 'Tingkat', list: function () { return ['Tingkat Nasional', 'Tingkat Provinsi', 'Tingkat Kabupaten/Kota', 'Tingkat Sekolah']; } }, { n: 'tahun', l: 'Tahun', t: 'number', req: 1 }, { n: 'deskripsi', l: 'Deskripsi', t: 'textarea' }, { n: 'foto', l: 'Foto', t: 'foto' }] },
   komentar: { key: 'komentar', label: 'komentar', title: 'nama', addLabel: 'Tambah Komentar', defaults: function () { return { status: 'Menunggu', tanggal: new Date().toISOString().slice(0, 10) }; },
     filter: { n: 'status', l: 'status', opts: function () { return ['Menunggu', 'Disetujui', 'Disembunyikan']; } },
     cols: [{ n: 'nama', l: 'Nama' }, { n: 'pesan', l: 'Komentar' }, { n: 'status', l: 'Status', r: function (r) { return badge(r.status); } }, { n: 'tanggal', l: 'Tanggal' }],
@@ -112,7 +108,7 @@ Pages.beranda = function (el) {
   crud($('#b4'), CFG.perjalanan);
   crud($('#b2'), CFG.wali);
 };
-['santri', 'organisasi', 'galeri', 'prestasi', 'komentar'].forEach(function (k) { Pages[k] = function (el) { crud(el, CFG[k]); }; });
+['santri', 'organisasi', 'galeri', 'komentar'].forEach(function (k) { Pages[k] = function (el) { crud(el, CFG[k]); }; });
 
 /* Cabang sidebar: Santri & Organisasi dipisah Ikhwan (putra) / Akhwat (putri).
    Sisi/sayap & kelas akhwat terisi otomatis dari cabang yang dibuka, jadi tidak ada di form. Foto selalu paling atas. */

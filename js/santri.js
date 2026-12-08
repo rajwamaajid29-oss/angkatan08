@@ -2,6 +2,9 @@
    GENERATION X8 - HALAMAN SANTRI (semua santri, tanpa batas jumlah)
    ========================================================================== */
 
+/* Tunggu data Firestore siap (asinkron). Bila gagal/timeout, data bawaan tetap dipakai. */
+(window.siap || function (fn) { fn(); })(function () {
+
 let currentGender = new URLSearchParams(location.search).get('g') === 'putri' ? 'putri' : 'putra';
 /* Urut abjad A-Z menurut nama (tidak peduli huruf besar/kecil), selalu, apa pun sumber datanya */
 const urutAbjad = (a, b) => String(a.nama || '').trim().localeCompare(String(b.nama || '').trim(), 'id', { sensitivity: 'base' });
@@ -50,7 +53,7 @@ function renderMembers() {
   html($('#members'), filtered.map(m => `
     <div class="member-card rv" data-name="${esc(m.nama)}" tabindex="0" role="button" aria-label="Lihat profil ${esc(m.nama)}">
       <div class="member-photo">
-        <img src="${m.foto}" alt="${esc(m.nama)}" loading="lazy"${fokusStyle(m)} onerror="this.onerror=null;this.src=avatar(this.alt)">
+        <img src="${cdn(m.foto, 600) || avatar(m.nama)}" alt="${esc(m.nama)}" loading="lazy"${fokusStyle(m)} onerror="avatarCadangan(this)">
       </div>
       <div class="member-info">
         <h4>${esc(m.nama)}</h4>
@@ -101,3 +104,4 @@ $('#kelas').onchange = renderMembers;
 setTabUI();
 populateClassFilter();
 renderMembers();
+});

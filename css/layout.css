@@ -828,3 +828,26 @@ html.pt-leave body {
 /* Logo navbar dari admin: tinggi seragam, lebar mengikuti tapi dibatasi supaya menu tidak terdorong */
 .brand-logo { max-width: 180px; object-fit: contain; }
 @media (max-width: 600px) { .brand-logo { max-width: 120px; } }
+
+/* ---------- Aksesibilitas: skip link & kontrol marquee ---------- */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -64px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: var(--radius-md, 6px);
+  background: var(--gold, #d9b54a);
+  color: #090c12;
+  font: 600 0.875rem/1.2 var(--sans, system-ui, sans-serif);
+  text-decoration: none;
+  transition: top 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.marquee.is-paused .marquee-track,
+.marquee:focus-within .marquee-track { animation-play-state: paused; }
