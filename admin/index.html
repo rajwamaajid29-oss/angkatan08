@@ -111,6 +111,10 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <div class="login" id="login" hidden>
+    <video class="login-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+      <source src="video/login-bg.mp4" type="video/mp4">
+      <source src="video/login-bg.webm" type="video/webm">
+    </video>
     <form class="modal login-card" id="loginForm">
       <div class="login-brand"><img src="../foto/logo/logo-mark.png" alt=""><h2>X8 Admin</h2><p class="muted">Masuk untuk mengelola konten website</p></div>
       <label class="fld"><span>Email</span><input name="email" type="email" autocomplete="username" required placeholder="nama@email.com"></label>
