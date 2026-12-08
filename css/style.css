@@ -3192,7 +3192,7 @@ h2 {
     transform: none !important;      /* tidak ada zoom */
     filter: none;
     opacity: 0;
-    transition: opacity 1.4s ease-in-out;
+    transition: opacity 0.9s ease-in-out;
   }
   #slides img.on { opacity: 1; }
 

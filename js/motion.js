@@ -32,7 +32,6 @@
     if (Math.abs(target - heroCur) < 0.15) heroCur = target;
     const y = heroCur;
     if (y <= vh * 1.2) {
-      if (slides && !REDUCE) slides.style.transform = `translate3d(0, ${(y * 0.3).toFixed(2)}px, 0) scale(${(1 + y / vh * 0.06).toFixed(4)})`;
       if (heroTxt && !REDUCE && innerWidth > 768) {
         heroTxt.style.transform = `translate3d(0, ${(y * 0.12).toFixed(2)}px, 0)`;
         heroTxt.style.opacity = Math.max(0, 1 - y / (vh * 0.8)).toFixed(3);

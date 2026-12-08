@@ -48,12 +48,12 @@ const OSIS = {
     label: 'OSIS Ikhwan',
     judul: 'Struktur OSIS Ikhwan',
     deskripsi: 'Wadah kepemimpinan dan khidmah santri putra Ar-Rasyid dalam menggerakkan kegiatan kedisiplinan, dakwah, dan kreativitas.',
-    foto: img('osis-ikhwan-bg', 900, 1100)
+    foto: 'foto/osis/osis-ikhwan.jpg' // foto dummy, ganti dengan foto asli
   }),
   akhwat: buatOsis('ak', {
     label: 'OSIS Akhwat',
     judul: 'Struktur OSIS Akhwat',
     deskripsi: 'Pilar kepemimpinan santriwati putri yang berfokus pada keteladanan akhlak, budaya literasi, dan kehangatan ukhuwah asrama.',
-    foto: img('osis-akhwat-bg', 900, 1100)
+    foto: 'foto/osis/osis-akhwat.jpg' // foto dummy, ganti dengan foto asli
   })
 };
