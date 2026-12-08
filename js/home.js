@@ -45,7 +45,7 @@ $('#hStats').innerHTML = statsData.map(([v, l, c]) => `
 `).join('');
 
 /* Slideshow */
-const SLIDE_MS = 2000; // jeda antar foto hero (ms)
+const SLIDE_MS = 2500; // jeda antar foto hero (ms)
 let si = 0;
 let timer = null;
 const SLIDES = (Array.isArray(A.slides) && A.slides.length)
