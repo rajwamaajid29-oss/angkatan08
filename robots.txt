@@ -1,7 +1,8 @@
+
 User-agent: *
 Allow: /
 
 Disallow: /admin/
 Disallow: /firebase/
 
-Sitemap: https://abseist08.vercel.app/sitemap.xml
+Sitemap: https://angkatan08.vercel.app/sitemap.xml
