@@ -1,29 +1,14 @@
-
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-
-    function isSuperadmin() {
-      return request.auth != null
-        && request.auth.token.email != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower()
-          == 'superadmin@angkatan08.com';
-    }
-
     match /uploads/{file} {
-
-      // Foto dapat dilihat pengunjung website
       allow read: if true;
-
-      // Upload hanya oleh Superadmin
-      allow create, update: if isSuperadmin()
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
-
-      // Hapus hanya oleh Superadmin
-      allow delete: if isSuperadmin();
+      allow create, update: if request.auth != null
+                            && request.auth.token.email in ['rajwamaajid29@gmail.com']
+                            && request.resource.size < 5 * 1024 * 1024
+                            && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null
+                    && request.auth.token.email in ['rajwamaajid29@gmail.com'];
     }
   }
 }

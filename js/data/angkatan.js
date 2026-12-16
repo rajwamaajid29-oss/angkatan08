@@ -21,7 +21,7 @@ const ANGKATAN = {
     {
       tahun: 2022,
       judul: 'Awal Langkah & Orientasi',
-      teks: 'Menapaki gerbang Ar-Rasyid pertama kali, saling mengenal dari berbagai penjuru daerah dan menyatukan niat dalam naungan Al-Qur\'an.',
+      teks: 'Menapaki gerbang Ar-Rasyid untuk pertama kali, kami saling mengenal dari berbagai penjuru daerah. Lewat ta\'aruf dan halaqah perdana, kami belajar menyesuaikan diri dengan disiplin pondok serta menyatukan niat dalam naungan Al-Qur\'an.',
       detail: 'Masa ta\'aruf, adaptasi disiplin pondok, tahsin dasar, dan penentuan target hafalan bersama wali kelas.',
       highlight: 'Ta\'aruf Akbar & Halaqah Perdana',
       fotos: [fotoPlaceholder('Perjalanan 2022 · Ikhwan'), fotoPlaceholder('Perjalanan 2022 · Akhwat')]
@@ -29,7 +29,7 @@ const ANGKATAN = {
     {
       tahun: 2023,
       judul: 'Tumbuh Bersama & Halaqah',
-      teks: 'Rutinitas menghafal kian intensif, mulai aktif dalam kegiatan organisasi, kepanitiaan, serta perlombaan antar-pesantren.',
+      teks: 'Rutinitas menghafal kian intensif dan kebersamaan pun makin erat. Kami mulai aktif dalam organisasi, kepanitiaan, dan perlombaan antar-pesantren, sekaligus belajar memimpin, mengasah minat bahasa dan sains, serta menjaga hafalan.',
       detail: 'Pembentukan karakter kepemimpinan, ujian tasmi\' hafalan 5 & 10 juz, serta pengembangan minat bahasa dan sains.',
       highlight: 'Tasmi\' Akbar & LDKS Santri',
       fotos: [fotoPlaceholder('Perjalanan 2023 · Ikhwan'), fotoPlaceholder('Perjalanan 2023 · Akhwat')]
@@ -37,7 +37,7 @@ const ANGKATAN = {
     {
       tahun: 2024,
       judul: 'Mengemban Amanah OSIS',
-      teks: 'Santri kelas akhir memegang tongkat estafet kepemimpinan OSIS Ikhwan & Akhwat, menggerakkan seluruh agenda besar pondok.',
+      teks: 'Sebagai santri kelas akhir, kami memegang tongkat estafet kepemimpinan OSIS Ikhwan dan Akhwat. Berbagai agenda besar pondok kami gerakkan bersama, mulai dari panggung kreasi hingga bakti sosial, sambil belajar memikul tanggung jawab.',
       detail: 'Menyelenggarakan Panggung Kreasi Seni, musabaqah hifdzil Qur\'an tahunan, dan bakti sosial masyarakat.',
       highlight: 'Milad Akbar & Gebyar Bahasa Santri',
       fotos: [fotoPlaceholder('Perjalanan 2024 · Ikhwan'), fotoPlaceholder('Perjalanan 2024 · Akhwat')]
@@ -45,7 +45,7 @@ const ANGKATAN = {
     {
       tahun: 2025,
       judul: 'Wisuda & Khidmah',
-      teks: 'Puncak perjuangan: khataman tasmi\' 30 juz, wisuda kelulusan, dan bersiap melangkah melanjutkan studi ke perguruan tinggi.',
+      teks: 'Tibalah puncak perjuangan kami: khataman tasmi\' 30 juz dan wisuda kelulusan. Di tengah haru perpisahan, kami bersiap melanjutkan studi ke perguruan tinggi, membawa bekal Al-Qur\'an dan persaudaraan dalam ikatan alumni Generation X8.',
       detail: 'Khataman Al-Qur\'an, pembagian ijazah sanad, perpisahan penuh haru, dan pembentukan ikatan alumni Generation X8.',
       highlight: 'Haflah Takharruj & Khataman 30 Juz',
       fotos: [fotoPlaceholder('Perjalanan 2025 · Ikhwan'), fotoPlaceholder('Perjalanan 2025 · Akhwat')]

@@ -191,49 +191,137 @@ $('#cerita').innerHTML = A.cerita.map(c => `<p>${esc(c)}</p>`).join('');
 
 /* 3. Perjalanan (Timeline Interaktif) */
 let activeTimelineYear = 0;
-/* Foto dimuat saat section/tab benar-benar dilihat (lazy), bukan di awal halaman. */
+let tlNavBuilt = false;
+/* Foto tahun lain dimuat diam-diam setelah section terlihat, supaya pergantian
+   tahun tidak berkedip. Tetap lazy: tidak menambah beban di awal halaman. */
+const tlPreloaded = new Set();
+function preloadTimelinePhotos() {
+  A.perjalanan.forEach(p => (p.fotos || []).forEach(f => {
+    const src = cdn(f, 1200);
+    if (!src || tlPreloaded.has(src)) return;
+    tlPreloaded.add(src);
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = src;
+  }));
+}
 
+/* Navigasi tahun dibuat sekali; pergantian tahun hanya memperbarui state,
+   jadi pil emas bisa bertransisi mulus dan fokus keyboard tidak hilang. */
 function renderTimelineNav() {
+  if (tlNavBuilt) return;
+  $('#timelineNav').innerHTML = A.perjalanan.map((item, idx) => `
+    <button class="timeline-tab" id="tl-tab-${idx}" data-idx="${idx}" role="tab" aria-controls="timelineDisplay" aria-selected="false" tabindex="-1">
+      <span class="timeline-tab-yr">${item.tahun}</span>
+      <span class="timeline-tab-title">${esc(item.judul)}</span>
+    </button>
+  `).join('');
+  tlNavBuilt = true;
+}
+
+function syncTimelineNav(focusTab) {
   const nav = $('#timelineNav');
   const last = A.perjalanan.length - 1;
   nav.style.setProperty('--tl-p', last ? activeTimelineYear / last : 0);
-  nav.innerHTML = A.perjalanan.map((item, idx) => `
-    <button class="timeline-tab ${idx === activeTimelineYear ? 'on' : ''} ${idx < activeTimelineYear ? 'done' : ''}" data-idx="${idx}" role="tab" aria-selected="${idx === activeTimelineYear}" tabindex="${idx === activeTimelineYear ? 0 : -1}">
-      <div class="timeline-tab-yr">${item.tahun}</div>
-      <div class="timeline-tab-title">${esc(item.judul)}</div>
-    </button>
-  `).join('');
+  [...nav.querySelectorAll('.timeline-tab')].forEach((tab, idx) => {
+    const on = idx === activeTimelineYear;
+    tab.classList.toggle('on', on);
+    tab.classList.toggle('done', idx < activeTimelineYear);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+  });
+  $('#timelineDisplay').setAttribute('aria-labelledby', 'tl-tab-' + activeTimelineYear);
+  const aktif = nav.querySelector('.timeline-tab.on');
+  const hp = matchMedia('(max-width:640px)').matches;
+  nav.setAttribute('aria-orientation', hp ? 'horizontal' : 'vertical');
+  /* Ponsel: geser bilah tahun saja (bukan halaman) ke tahun aktif. */
+  if (hp && aktif) nav.scrollTo({ left: aktif.offsetLeft - nav.offsetLeft, behavior: REDUCE ? 'auto' : 'smooth' });
+  if (focusTab) aktif.focus({ preventScroll: true });
 }
 
 const TL_ARROW = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
-let tlSeen = false; /* animasi pertama baru jalan saat section Perjalanan terlihat */
-function showTimelineItem(idx, focusTab) {
-  const total = A.perjalanan.length;
-  activeTimelineYear = Math.max(0, Math.min(total - 1, idx));
-  renderTimelineNav();
-  if (focusTab) $('#timelineNav .timeline-tab.on').focus();
-  const p = A.perjalanan[activeTimelineYear];
-  const box = $('#timelineDisplay');
-  box.classList.remove('swap');
-  box.innerHTML = `
-    <div class="timeline-photos">
-      ${p.fotos.map((f, i) => `<img src="${cdn(f, 1200)}" alt="${esc(p.judul)} - foto ${i + 1}" loading="lazy" decoding="async" onerror="fotoCadangan(this)" data-i="${i}" tabindex="0" role="button" aria-label="Perbesar foto ${i + 1}: ${esc(p.judul)}">`).join('')}
-    </div>
-    <div class="timeline-panel-info">
+function timelineInfoHTML(p, idx, total) {
+  return `
       <span class="timeline-badge">${esc(p.highlight)}</span>
-      <h3>${p.tahun} · ${esc(p.judul)}</h3>
+      <h3><span class="tl-yr">${p.tahun}</span><span class="tl-title">${esc(p.judul)}</span></h3>
       <p>${esc(p.teks)}</p>
       <div class="timeline-detail-box">
         <strong>Fokus Tahun Ini:</strong> ${esc(p.detail)}
       </div>
       <div class="timeline-ctrl">
-        <span class="timeline-count">0${activeTimelineYear + 1} <small>/ 0${total}</small></span>
-        <button class="tl-btn" data-dir="-1" aria-label="Tahun sebelumnya" ${activeTimelineYear === 0 ? 'disabled' : ''}>${TL_ARROW('m15 18-6-6 6-6')}</button>
-        <button class="tl-btn" data-dir="1" aria-label="Tahun berikutnya" ${activeTimelineYear === total - 1 ? 'disabled' : ''}>${TL_ARROW('m9 18 6-6-6-6')}</button>
-      </div>
+        <span class="timeline-count">0${idx + 1} <small>/ 0${total}</small></span>
+        <button class="tl-btn" data-dir="-1" aria-label="Tahun sebelumnya" ${idx === 0 ? 'disabled' : ''}>${TL_ARROW('m15 18-6-6 6-6')}</button>
+        <button class="tl-btn" data-dir="1" aria-label="Tahun berikutnya" ${idx === total - 1 ? 'disabled' : ''}>${TL_ARROW('m9 18 6-6-6-6')}</button>
+      </div>`;
+}
+
+/* Cadangkan tinggi info tahun yang paling panjang (diukur, bukan ditebak)
+   supaya area foto & tombol tidak bergeser saat tahun diganti. */
+let tlInfoMinH = 0;
+let tlInfoWidth = -1;
+function ukurInfoTimeline() {
+  const info = $('#timelineDisplay .timeline-panel-info');
+  if (!info) return;
+  const width = info.getBoundingClientRect().width;
+  if (!width) return;
+  if (tlInfoMinH && Math.abs(width - tlInfoWidth) < 1) {
+    info.style.minHeight = tlInfoMinH + 'px';
+    return;
+  }
+  const probe = document.createElement('div');
+  probe.className = 'timeline-panel-info';
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;min-height:0;width:' + width + 'px';
+  info.parentElement.appendChild(probe);
+  let max = 0;
+  A.perjalanan.forEach((p, i) => {
+    probe.innerHTML = timelineInfoHTML(p, i, A.perjalanan.length);
+    max = Math.max(max, probe.offsetHeight);
+  });
+  probe.remove();
+  tlInfoWidth = width;
+  tlInfoMinH = max;
+  info.style.minHeight = max ? max + 'px' : '';
+}
+
+let tlSeen = false; /* animasi pertama baru jalan saat section Perjalanan terlihat */
+function showTimelineItem(idx, focusTab) {
+  const total = A.perjalanan.length;
+  if (!total) return;
+  activeTimelineYear = Math.max(0, Math.min(total - 1, idx));
+  renderTimelineNav();
+  syncTimelineNav(focusTab);
+  const p = A.perjalanan[activeTimelineYear];
+  const box = $('#timelineDisplay');
+  box.classList.remove('swap');
+  const fotoLama = [...box.querySelectorAll('.tl-shot img:not(.tl-lama)')];
+  box.innerHTML = `
+    <div class="timeline-photos">
+      ${p.fotos.map((f, i) => `
+        <figure class="tl-shot">
+          <img src="${cdn(f, 1200)}" alt="Dokumentasi ${esc(p.judul)} — foto ${i + 1}" loading="lazy" decoding="async" onerror="fotoCadangan(this)" data-i="${i}" tabindex="0" role="button" aria-label="Perbesar foto ${i + 1}: ${esc(p.judul)}">
+        </figure>`).join('')}
     </div>
+    <div class="timeline-panel-info">${timelineInfoHTML(p, activeTimelineYear, total)}</div>
   `;
+  if (tlInfoMinH) {
+    const info = box.querySelector('.timeline-panel-info');
+    if (info) info.style.minHeight = tlInfoMinH + 'px';
+  }
+  /* Crossfade: foto lama ditumpuk di atas foto baru lalu dipudarkan. */
+  if (!REDUCE && tlSeen) box.querySelectorAll('.tl-shot').forEach((shot, i) => {
+    const lama = fotoLama[i];
+    if (!lama || !lama.animate) return;
+    lama.className = 'tl-lama';
+    lama.alt = '';
+    lama.setAttribute('aria-hidden', 'true');
+    lama.removeAttribute('tabindex');
+    lama.removeAttribute('role');
+    shot.appendChild(lama);
+    lama.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-in-out', fill: 'forwards' })
+      .onfinish = () => lama.remove();
+  });
   void box.offsetWidth;
   if (!REDUCE && tlSeen) box.classList.add('swap');
 }
@@ -244,6 +332,11 @@ $('#timelineNav').onclick = e => {
 };
 
 $('#timelineNav').onkeydown = e => {
+  const total = A.perjalanan.length;
+  if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    return showTimelineItem(e.key === 'Home' ? 0 : total - 1, true);
+  }
   const next = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (!next) return;
   e.preventDefault();
@@ -262,9 +355,22 @@ const openTimelinePhoto = img => {
 
 $('#timelineDisplay').onclick = e => {
   const b = e.target.closest('.tl-btn');
-  if (b && !b.disabled) return showTimelineItem(activeTimelineYear + +b.dataset.dir);
+  if (b && !b.disabled) {
+    const dir = +b.dataset.dir;
+    showTimelineItem(activeTimelineYear + dir);
+    /* Panel digambar ulang: kembalikan fokus ke tombol panah yang setara. */
+    const lagi = $('#timelineDisplay .tl-btn[data-dir="' + dir + '"]:not(:disabled)')
+      || $('#timelineDisplay .tl-btn:not(:disabled)');
+    if (lagi) lagi.focus();
+    return;
+  }
   const img = e.target.closest('.timeline-photos img');
-  if (img) openTimelinePhoto(img);
+  if (img) { openTimelinePhoto(img); return; }
+  const shot = e.target.closest('.tl-shot');
+  if (shot) {
+    const foto = shot.querySelector('img');
+    if (foto) openTimelinePhoto(foto);
+  }
 };
 
 $('#timelineDisplay').onkeydown = e => {
@@ -276,10 +382,27 @@ $('#timelineDisplay').onkeydown = e => {
 };
 
 showTimelineItem(0);
+ukurInfoTimeline();
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => { tlInfoWidth = -1; ukurInfoTimeline(); });
+}
+let tlResizeTk;
+window.addEventListener('resize', () => {
+  clearTimeout(tlResizeTk);
+  tlResizeTk = setTimeout(ukurInfoTimeline, 160);
+}, { passive: true });
 {
   const sec = $('#perjalanan');
-  const start = () => { tlSeen = true; $('#timelineDisplay').classList.add('swap'); };
-  if (REDUCE || !('IntersectionObserver' in window)) tlSeen = true;
+  const siapkanFoto = () => {
+    if (REDUCE) return preloadTimelinePhotos();
+    (window.requestIdleCallback || (fn => setTimeout(fn, 400)))(preloadTimelinePhotos);
+  };
+  const start = () => {
+    tlSeen = true;
+    $('#timelineDisplay').classList.add('swap');
+    siapkanFoto();
+  };
+  if (REDUCE || !('IntersectionObserver' in window)) { tlSeen = true; siapkanFoto(); }
   else new IntersectionObserver((es, ob) => {
     if (es.some(e => e.isIntersecting)) { ob.disconnect(); start(); }
   }, { threshold: 0.25 }).observe(sec);
@@ -442,7 +565,7 @@ html($('#gGrid'), previewList.map((g, i) => `
     <div class="gallery-img-box">
       <img src="${cdn(g.src, 900)}" alt="${esc(g.caption)}" loading="lazy" onerror="fotoCadangan(this)">
     </div>
-    <div class="gallery-overlay">${GALERI_CAP(g)}</div>
+    <p class="g-note">${esc(g.caption)}</p>
   </div>
 `).join(''));
 

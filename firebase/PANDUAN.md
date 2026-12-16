@@ -1,417 +1,83 @@
-
-# Panduan Setup Website Angkatan 08
-
-Proyek: `angkatan-08`
-
-## 1. Setup Firebase
-
-Buka https://console.firebase.google.com
-
-### A. Authentication
-
-1. Pilih proyek `angkatan-08`.
-2. Buka Authentication.
-3. Klik Get Started.
-4. Masuk ke Sign-in method.
-5. Aktifkan Email/Password.
-6. Tambahkan akun Superadmin melalui tab Users.
-7. Pastikan email Superadmin sudah diverifikasi.
-8. Buka Settings > Authorized domains.
-9. Tambahkan domain hosting website.
-
-Email Superadmin utama:
-`[EMAIL_SUPERADMIN]`
-
-### B. Firestore Database
-
-1. Buka Firestore Database.
-2. Klik Create database.
-3. Pilih Production mode.
-4. Pilih lokasi database, misalnya `asia-southeast2`.
-5. Buka tab Rules.
-6. Salin isi `firebase/firestore.rules`.
-7. Klik Publish.
-
-### C. Firebase Storage
-
-1. Buka Storage.
-2. Klik Get Started jika menggunakan Firebase Storage.
-3. Buka tab Rules.
-4. Salin isi `firebase/storage.rules`.
-5. Klik Publish.
-
-Catatan:
-Firebase Storage dapat memerlukan paket Blaze.
-Periksa ketentuan dan biaya sebelum mengaktifkannya.
-
----
-
-## 2. Menjalankan Website
-
-Jangan membuka website dengan klik dua kali file HTML.
-
-Jalankan server lokal dari folder project:
-
-```bash
-python -m http.server 8000
-```
-
-Kemudian buka:
-
-http://localhost:8000/admin/
-
-Login menggunakan akun Firebase yang sudah terdaftar.
-
----
-
-## 3. Sistem Dashboard
-
-Dashboard digunakan untuk mengelola:
-
-- Beranda
-- Data Santri
-- Organisasi
-- Galeri
-- Pengaturan
-- Kelola Admin
-
-Perubahan data disimpan melalui Firebase.
-
-Website publik membaca data terbaru melalui:
-
-`js/live-data.js`
-
-Jika Firestore gagal dimuat, website dapat menggunakan data bawaan dari:
-
-`js/data/*.js`
-
----
-
-## 4. Upload Foto
-
-Website mendukung dua pilihan penyimpanan foto.
-
-### Pilihan A: Firebase Storage
-
-Foto diunggah ke folder:
-
-`uploads/`
-
-Ketentuan:
-
-- Hanya Superadmin yang dapat mengunggah foto.
-- Maksimal ukuran file 5 MB.
-- Hanya file gambar.
-- Pengunjung dapat melihat foto.
-
-### Pilihan B: Cloudinary
-
-Cloudinary dapat digunakan sebagai alternatif penyimpanan foto.
-
-Langkah setup:
-
-1. Buka https://cloudinary.com
-2. Buat akun.
-3. Buka Settings > API Keys.
-4. Catat Cloud Name.
-5. Buka Settings > Upload.
-6. Pilih Upload Presets.
-7. Klik Add Upload Preset.
-8. Isi nama preset: `x8-unsigned`.
-9. Atur Signing Mode menjadi Unsigned.
-10. Simpan konfigurasi.
-
-Isi file:
-
-`admin/js/cloudinary-config.js`
-
-Gunakan konfigurasi berikut:
-
-```javascript
-const CLOUDINARY_CONFIG = {
-  cloudName: 'ISI_CLOUD_NAME',
-  uploadPreset: 'x8-unsigned'
-};
-```
-
-Jangan pernah memasukkan API Secret ke JavaScript frontend.
-
-Catatan:
-Foto yang sudah diunggah ke Cloudinary tidak otomatis terhapus ketika data dihapus dari website.
-Penghapusan foto dilakukan melalui Media Library Cloudinary.
-
----
-
-## 5. Data Santri dan Galeri
-
-Data santri dan galeri disimpan di Firestore.
-
-File data lama berikut sudah tidak digunakan:
-
-- `js/data/santri.js`
-- `js/data/santriwati.js`
-- `js/data/galeri.js`
-
-Folder foto lama:
-
-- `foto/santri-*`
-- `foto/galeri`
-
-Data santri dan galeri sekarang dikelola melalui dashboard.
-
-PENTING:
-
-- Jangan klik Reset di dashboard.
-- Reset dapat mengembalikan data ke data bawaan yang sekarang kosong.
-- Lakukan Ekspor backup JSON secara berkala.
-- Simpan backup di lokasi yang aman.
-
----
-
-## 6. Pengelolaan Beranda
-
-Seluruh konten beranda dikelola melalui menu Kelola Beranda.
-
-Bagian yang dapat diubah:
-
-### Hero
-- Identitas angkatan.
-- Teks utama.
-- Konten pembuka.
-
-### Tentang Angkatan
-- Judul.
-- Deskripsi.
-- Dua foto pendukung.
-
-### Foto Header
-- Tambah foto.
-- Ganti foto.
-- Hapus foto.
-- Atur urutan menggunakan tombol naik dan turun.
-
-### Perjalanan Tiga Tahun
-- Tambah tahun.
-- Ubah judul.
-- Ubah cerita.
-- Mengatur fokus.
-- Mengunggah dua foto.
-
-### Wali Kelas
-Mengelola informasi wali kelas pendamping.
-
-Logo dan navbar tidak dikelola melalui dashboard.
-
-Untuk mengganti logo:
-
-`foto/logo/logo.png`
-
-Untuk mengubah menu navbar:
-
-`js/common.js`
-
----
-
-## 7. Sistem Hak Akses Admin
-
-Website menggunakan tiga peran administrator.
-
-| Peran | Hak Akses |
+# Setup Firebase (sekali saja)
+
+Proyek: `angkatan-08`. Lakukan langkah ini di https://console.firebase.google.com
+
+1. **Authentication** → Get started → Sign-in method → aktifkan **Email/Password**.
+   Tab **Users** → **Add user** → isi email & password admin.
+   Tab **Settings → User actions** → **Enable create (sign-up)** harus menyala selama Anda memakai tombol
+   "Tambah Admin" di dashboard (fitur itu membuat akun lewat browser). Akun yang tidak terdaftar di
+   `admins` tetap tidak bisa menulis apa pun, jadi data aman. Kalau Anda lebih suka membuat akun manual
+   di tab **Users**, sign-up boleh dimatikan — cukup daftarkan emailnya di menu **Kelola Admin**.
+   Tab **Settings → Authorized domains** → tambahkan domain hosting website (mis. `namamu.github.io`). `localhost` sudah ada.
+2. **Firestore Database** → Create database (mode production, lokasi bebas, mis. `asia-southeast2`).
+   Tab **Rules** → tempel isi `firebase/firestore.rules` → ganti `GANTI_DENGAN_EMAIL_ADMIN@gmail.com` dengan email admin tadi → Publish.
+3. **Storage** → Get started (butuh paket Blaze di beberapa akun; ada kuota gratis).
+   Tab **Rules** → tempel isi `firebase/storage.rules` → ganti emailnya → Publish.
+
+# Memakai dashboard
+- Buka lewat server, **bukan klik dua kali**: `python -m http.server 8000` di folder project, lalu `http://localhost:8000/admin/`.
+  (Login Firebase tidak jalan di `file://`.)
+- Login pertama otomatis mengisi Firestore dengan data dari `js/data/*.js`.
+- Setelah itu semua perubahan tersimpan online, dan website publik (`js/live-data.js`) membaca data itu setiap halaman dibuka.
+- Foto yang diunggah di dashboard masuk ke Firebase Storage (folder `uploads/`).
+
+# Catatan
+- Jika Firestore gagal dimuat, website publik otomatis memakai data bawaan `js/data/*.js`.
+- Bagan OSIS di website hanya diganti jika tiap sayap punya 1 Pembina dan minimal 4 pengurus Inti (urutan: Ketua, Wakil, Sekretaris, Bendahara). Jangan hapus yang Inti.
+- Komentar & pengaturan hanya dipakai dashboard, belum tampil di website.
+
+# Upload foto gratis (Cloudinary), tanpa Firebase Storage
+Firebase Storage butuh paket Blaze. Sebagai gantinya foto diunggah ke Cloudinary (gratis):
+1. Daftar di cloudinary.com, catat **Cloud name** (Settings > API Keys).
+2. Settings > Upload > Upload presets > Add upload preset. Nama `x8-unsigned`, **Signing mode: Unsigned**, Save.
+3. Isi `admin/js/cloudinary-config.js` (cloudName dan uploadPreset).
+4. Buka dashboard lewat `http://127.0.0.1:5500/admin/` (pakai `/` di akhir).
+Foto lama di Cloudinary tidak ikut terhapus saat data dihapus (browser tidak boleh menghapus tanpa API secret); hapus manual di Media Library bila perlu.
+
+# Data santri dan galeri tidak lagi ada di file
+File `js/data/santri.js`, `santriwati.js`, `galeri.js` dan folder `foto/santri-*`, `foto/galeri` sudah dihapus. Semua datanya hanya ada di Firestore, foto di Cloudinary. Wadah kosongnya (`SANTRI`, `GALERI`, dst.) ada di akhir `js/data/img.js`.
+- Jangan klik **Reset** di dashboard: reset mengembalikan ke data bawaan yang sekarang kosong.
+- Simpan hasil **Ekspor** (backup JSON) dari dashboard secara berkala sebagai cadangan.
+
+# Semua isi beranda diatur di "Kelola Beranda"
+Satu halaman, dari atas ke bawah:
+- Hero, identitas, teks Tentang Angkatan + 2 foto Tentang.
+- **Foto header**: slider paling atas. Tambah/ganti/hapus, geser urutan dengan ↑ ↓.
+- **Perjalanan tiga tahun**: tambah/ubah/hapus tahun (judul, cerita, fokus, 2 foto). Di website urut tahun.
+- Wali kelas pendamping.
+Data baru (`slide`, `perjalanan`) otomatis dibuat di Firestore saat dashboard dibuka pertama kali setelah update.
+Logo dan menu navbar TIDAK diatur dari admin, tapi lewat kode: ganti file `foto/logo/logo.png` (PNG transparan), dan ubah daftar `MENU` di `js/common.js`.
+
+# Peran admin: Superadmin, Admin Putra, Admin Putri
+| Peran | Boleh mengelola |
 |---|---|
-| Superadmin | Semua menu |
-| Admin Putra (ikhwan) | Santri Putra, Organisasi Ikhwan, Galeri Putra dan Umum |
-| Admin Putri (akhwat) | Santri Putri, Organisasi Akhwat, Galeri Putri dan Umum |
-
-### Superadmin
-
-Dapat mengelola:
-
-- Beranda
-- Santri
-- Organisasi
-- Galeri
-- Pengaturan
-- Kelola Admin
-
-### Admin Putra
-
-Dapat mengelola:
-
-- Santri Putra
-- Organisasi Ikhwan
-- Galeri Ikhwan
-- Galeri Umum
-
-### Admin Putri
-
-Dapat mengelola:
-
-- Santri Putri
-- Organisasi Akhwat
-- Galeri Akhwat
-- Galeri Umum
-
-Pembatasan hak akses diterapkan melalui Firebase Firestore Rules, bukan hanya tampilan dashboard.
-
-Foto kategori Umum dapat ditampilkan pada galeri Ikhwan dan Akhwat.
-
----
-
-## 8. Setup Awal Setelah Update
-
-Lakukan langkah berikut secara berurutan.
-
-### Langkah 1: Update Website
-
-Upload versi terbaru:
-
-`js/live-data.js`
-
-Pastikan dashboard dan website publik menggunakan versi terbaru.
-
-### Langkah 2: Publish Firestore Rules
-
-Buka Firebase Console > Firestore Database > Rules.
-
-Tempel isi:
-
-`firebase/firestore.rules`
-
-Kemudian klik Publish.
-
-### Langkah 3: Login Superadmin
-
-Login menggunakan akun Superadmin.
-
-Superadmin utama ditentukan melalui konfigurasi aplikasi dan Firestore Rules.
-
-Pada login awal setelah pembaruan, sistem akan melakukan pemisahan data menjadi dokumen:
-
-- `santri_ikhwan`
-- `santri_akhwat`
-- `organisasi_ikhwan`
-- `organisasi_akhwat`
-- `galeri_ikhwan`
-- `galeri_akhwat`
-- `galeri_umum`
-
-Dokumen lama tetap disimpan sebagai cadangan.
-
-Jangan hapus dokumen lama sebelum memastikan data baru sudah lengkap.
-
-### Langkah 4: Aktifkan Pembuatan Akun
-
-Buka:
-
-Firebase Console > Authentication > Settings > User actions.
-
-Aktifkan Enable create (sign-up) jika dashboard menggunakan fitur Tambah Admin melalui browser.
-
-Akun yang belum terdaftar di koleksi `admins` tidak mendapatkan hak akses pengelolaan data.
-
-### Langkah 5: Tambah Admin
-
-Buka dashboard:
-
-Kelola Admin > Tambah Admin.
-
-Masukkan:
-
-- Email admin.
-- Password minimal 8 karakter.
-- Peran admin.
-
-Jika email sudah memiliki akun Firebase, gunakan akun tersebut sesuai alur aplikasi.
-
-### Langkah 6: Cabut Akses Admin
-
-Untuk mencabut hak akses:
-
-Kelola Admin > Hapus.
-
-Akun Firebase tetap ada, tetapi tidak lagi memiliki hak pengelolaan data melalui Firestore Rules.
-
----
-
-## 9. Ketentuan Dokumen Publik
-
-Dokumen yang dapat dibaca pengunjung:
-
-- angkatan
-- slide
-- perjalanan
-- wali
-- santri
-- santri_ikhwan
-- santri_akhwat
-- organisasi
-- organisasi_ikhwan
-- organisasi_akhwat
-- galeri
-- galeri_ikhwan
-- galeri_akhwat
-- galeri_umum
-- kategoriGaleri
-
-Jika menambahkan jenis dokumen publik baru, perbarui dua bagian:
-
-1. Array PUBLIK di `js/live-data.js`.
-2. Fungsi publik() di `firebase/firestore.rules`.
-
-Dokumen berikut hanya dapat dibaca admin yang memiliki akses:
-
-- aktivitas
-- komentar
-- pengaturan
-- tampilan
-- menu
-
-Semua admin dapat menambahkan log Aktivitas Terbaru sesuai aturan aplikasi.
-
----
-
-## 10. Privasi Data Santri
-
-Website menampilkan informasi santri seperti:
-
-- Nama.
-- Kota.
-- Sekolah lanjutan.
-- Cita-cita.
-- Foto.
-
-Informasi tersebut merupakan data pribadi anak.
-
-Pastikan memperoleh izin dari santri, orang tua, atau pihak sekolah sebelum mempublikasikan informasi dan foto.
-
-Pertimbangkan untuk mengurangi informasi lokasi yang terlalu spesifik apabila tidak diperlukan.
-
----
-
-## 11. Backup dan Pemeliharaan
-
-Lakukan backup secara berkala.
-
-Langkah backup:
-
-1. Login ke dashboard.
-2. Buka menu Ekspor.
-3. Unduh backup JSON.
-4. Simpan di lokasi yang aman.
-
-Jangan mengandalkan GitHub sebagai satu-satunya tempat penyimpanan backup database.
-
-Pastikan Firebase Rules selalu diperbarui dan diuji setelah perubahan sistem.
-
----
-
-## 12. Catatan Keamanan
-
-- Jangan mengunggah password ke GitHub.
-- Jangan mengunggah Firebase Service Account JSON.
-- Jangan mengunggah Cloudinary API Secret.
-- Jangan membagikan kredensial Superadmin.
-- Gunakan Firebase Authentication.
-- Pastikan email Superadmin terverifikasi.
-- Uji hak akses setiap peran admin.
-- Periksa data yang ditampilkan secara publik.
+| **Superadmin** | Semua menu (Beranda, Santri, Organisasi, Galeri, Pengaturan, Kelola Admin) |
+| **Admin Putra (ikhwan)** | Hanya Santri Putra, Organisasi Ikhwan, dan Galeri Putra (kategori Ikhwan) + foto Umum |
+| **Admin Putri (akhwat)** | Hanya Santri Putri, Organisasi Akhwat, dan Galeri Putri (kategori Akhwat) + foto Umum |
+
+Batasan dijaga oleh aturan Firestore (bukan cuma tampilan): admin putra tidak bisa menulis data putri walau lewat console browser. Foto galeri kategori Umum boleh diisi admin putra maupun putri (tampil di galeri Ikhwan dan Akhwat sekaligus). Beranda, Pengaturan, Kelola Admin hanya superadmin.
+
+## Setup sekali (wajib, urutannya penting)
+1. **Upload dulu `js/live-data.js` terbaru**, lalu **Publish rules baru**: Firestore > Rules > tempel isi `firebase/firestore.rules` > Publish.
+   Urutan ini penting: versi lama `live-data.js` membaca SELURUH koleksi (`list`), sedangkan rules baru menutup `list`
+   untuk publik. Kalau rules dipublikasikan lebih dulu, website lama akan gagal memuat data.
+   Rules baru hanya mengizinkan pengunjung **GET** dokumen publik satu per satu (`batchGet`), jadi `aktivitas`
+   (log admin) dan `komentar` (antrean moderasi) tidak lagi bisa dibaca publik.
+   Superadmin hanya SATU akun: `superadmin@angkatan08.com`, tertulis di rules (`isRoot`) dan `admin/js/firebase-config.js` (`SUPER_EMAILS`). Mengganti emailnya = ubah kedua tempat itu, harus sama, lalu Publish rules lagi.
+2. **Login sebagai superadmin** sekali lewat dashboard. Saat itu data `santri` dan `organisasi` otomatis dipecah menjadi dokumen per sisi
+   (`santri_ikhwan`, `santri_akhwat`, `organisasi_ikhwan`, `organisasi_akhwat`, `galeri_ikhwan`, `galeri_akhwat`, `galeri_umum`). Dokumen lama `santri`, `organisasi`, dan `galeri` dibiarkan sebagai cadangan; boleh dihapus manual di Firestore setelah yakin semuanya aman.
+3. **Aktifkan pembuatan akun** (sekali): Firebase Console > Authentication > Settings > User actions > nyalakan **Enable create (sign-up)**.
+   Aman: akun yang tidak terdaftar di Kelola Admin tidak punya hak menulis apa pun dan langsung ditolak saat login.
+4. **Tambah admin**: dashboard > **Kelola Admin** > Tambah Admin > isi email, password (min. 8), dan peran. Akun login langsung dibuat.
+   Kalau emailnya sudah punya akun, kosongkan password. Mengganti password: Firebase Console > Authentication > klik akun > Reset password.
+5. Cabut akses dari Kelola Admin > Hapus (akun loginnya tetap ada tapi tidak bisa mengubah apa pun).
+
+## Catatan
+- Website publik (`js/live-data.js`) otomatis menggabungkan dokumen per sisi. Upload `live-data.js` terbaru ke hosting bersamaan dengan dashboard.
+- **Dokumen publik** yang dibaca pengunjung: `angkatan`, `slide`, `perjalanan`, `wali`, `santri*`, `organisasi*`, `galeri*`, `kategoriGaleri`.
+  Kalau menambah jenis dokumen publik baru, tambahkan namanya di **dua tempat**: array `PUBLIK` di `js/live-data.js` dan fungsi `publik()` di `firebase/firestore.rules`.
+- `aktivitas`, `komentar`, `pengaturan`, `tampilan`, dan `menu` hanya bisa dibaca admin yang login.
+- Semua admin boleh menambah log "Aktivitas terbaru".
+- Nama di dashboard untuk admin putra/putri diambil dari email (sebelum @).
+- **Privasi santri**: data yang tampil (nama, kota, sekolah lanjutan, cita-cita, foto) adalah data anak. Pastikan ada izin dari
+  santri/orang tua/sekolah sebelum mempublikasikan. Pertimbangkan menghapus alamat kota yang terlalu spesifik bila tidak perlu.
